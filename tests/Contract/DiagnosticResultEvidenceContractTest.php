@@ -147,7 +147,7 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         $this->assertSame(1, \Modules\ClinicalDocumentation\Models\ClinicalAuditEvent::query()->where('action', 'diagnostic_result_evidence_recorded')->count());
     }
 
-    public function test_the_database_refuses_a_second_projection_of_a_source_version_even_when_deliveries_race(): void
+    public function test_the_database_unique_index_refuses_a_second_projection_of_the_same_source_version(): void
     {
         $reference = (string) Str::uuid();
         $this->records->recordDiagnosticResultEvidence($this->command($reference), (string) User::factory()->create()->id);
@@ -261,7 +261,7 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         $this->assertSame(1, DiagnosticResultEvidence::query()->count());
     }
 
-    public function test_a_projection_inside_a_callers_transaction_survives_a_concurrent_delivery_of_the_same_version(): void
+    public function test_a_repeat_projection_inside_a_callers_transaction_does_not_abort_the_transaction(): void
     {
         $actor = (string) User::factory()->create()->id;
         $command = $this->command((string) Str::uuid());
@@ -313,7 +313,7 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         }
     }
 
-    public function test_a_concurrent_delivery_with_other_attribution_is_refused_like_a_later_one(): void
+    public function test_assert_same_delivery_refuses_conflicting_attribution_on_an_existing_projection(): void
     {
         $actor = (string) User::factory()->create()->id;
         $command = $this->command((string) Str::uuid());
@@ -321,20 +321,20 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         $service = new \ReflectionMethod($this->records, 'assertSameDelivery');
         $found = DiagnosticResultEvidence::query()->sole();
 
-        // The race path runs the very same comparison on the winner's row.
+        // Direct unit check of the attribution comparison helper reused on conflict recovery.
         $service->invoke($this->records, $found, $this->patient, $command['registration_id'], 1, null);
         $this->expectException(\InvalidArgumentException::class);
         $service->invoke($this->records, $found, (string) Str::uuid(), $command['registration_id'], 1, null);
     }
 
-    public function test_the_database_itself_refuses_a_forked_line_when_two_corrections_race(): void
+    public function test_the_database_unique_index_refuses_a_second_correction_of_the_same_predecessor(): void
     {
         $actor = (string) User::factory()->create()->id;
         [$v1, $v2, $v3] = [(string) Str::uuid(), (string) Str::uuid(), (string) Str::uuid()];
         $this->records->recordDiagnosticResultEvidence($this->command($v1), $actor);
         $this->records->recordDiagnosticResultEvidence($this->command($v2, ['source_version' => 2, 'supersedes_result_reference_id' => $v1]), $actor);
 
-        // The application's own check passed for both in a race; the second insert is refused by the index, not silently kept.
+        // Sequential index check: a second correction of the same predecessor is refused by the unique index.
         $inserted = DiagnosticResultEvidence::query()->insertOrIgnore([
             'id' => (string) Str::uuid(), 'patient_id' => $this->patient, 'source_owner' => 'waveform', 'result_reference_id' => $v3, 'supersedes_result_reference_id' => $v1,
             'coding_system' => 'x', 'code' => 'x', 'display' => 'x', 'observed_at' => now(), 'released_by' => $actor, 'released_by_name' => 'x',
@@ -376,8 +376,8 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         $this->assertSame([$first['evidence_id'], false], [$again['evidence_id'], $again['recorded']]);
     }
 
-    /** Another delivery of the same source version lands between this one's look and its insert: the winner is the projection. */
-    private function raceWith(array $winner): void
+    /** Simulated single-connection interleaving: injects a competing row right before this call's insert. */
+    private function interleaveBeforeInsert(array $winner): void
     {
         $fired = false;
         \Illuminate\Support\Facades\DB::beforeExecuting(function (string $query) use (&$fired, $winner): void {
@@ -389,11 +389,11 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         });
     }
 
-    public function test_the_racing_path_returns_the_winner_when_it_is_the_same_delivery_and_refuses_when_it_is_not(): void
+    public function test_simulated_pre_insert_interleaving_returns_the_winner_for_same_delivery_and_refuses_conflicting_attribution(): void
     {
         $actor = (string) User::factory()->create()->id;
         $command = $this->command((string) Str::uuid());
-        $this->raceWith(['patient_id' => $this->patient, 'registration_id' => $command['registration_id'], 'source_owner' => 'waveform', 'result_reference_id' => $command['result_reference_id'], 'source_version' => 1]);
+        $this->interleaveBeforeInsert(['patient_id' => $this->patient, 'registration_id' => $command['registration_id'], 'source_owner' => 'waveform', 'result_reference_id' => $command['result_reference_id'], 'source_version' => 1]);
 
         $fact = $this->records->recordDiagnosticResultEvidence($command, $actor);
 
@@ -401,19 +401,19 @@ final class DiagnosticResultEvidenceContractTest extends TestCase
         $this->assertSame(1, DiagnosticResultEvidence::query()->count());
 
         $other = $this->command((string) Str::uuid());
-        $this->raceWith(['patient_id' => (string) Str::uuid(), 'source_owner' => 'waveform', 'result_reference_id' => $other['result_reference_id'], 'source_version' => 1]);
+        $this->interleaveBeforeInsert(['patient_id' => (string) Str::uuid(), 'source_owner' => 'waveform', 'result_reference_id' => $other['result_reference_id'], 'source_version' => 1]);
         $this->expectException(\InvalidArgumentException::class);
         $this->records->recordDiagnosticResultEvidence($other, $actor);
     }
 
-    public function test_the_racing_path_refuses_a_correction_that_lost_the_predecessor_to_another(): void
+    public function test_simulated_pre_insert_interleaving_refuses_a_correction_that_lost_the_predecessor(): void
     {
         $actor = (string) User::factory()->create()->id;
         $v1 = (string) Str::uuid();
         $this->records->recordDiagnosticResultEvidence($this->command($v1), $actor);
         $mine = $this->command((string) Str::uuid(), ['source_version' => 2, 'supersedes_result_reference_id' => $v1]);
-        // A different correction of the same predecessor wins between this delivery's look and its insert.
-        $this->raceWith(['patient_id' => $this->patient, 'source_owner' => 'waveform', 'result_reference_id' => (string) Str::uuid(), 'source_version' => 2, 'supersedes_result_reference_id' => $v1]);
+        // Simulate a competing correction landing between this delivery's lookup and its insert on the same connection.
+        $this->interleaveBeforeInsert(['patient_id' => $this->patient, 'source_owner' => 'waveform', 'result_reference_id' => (string) Str::uuid(), 'source_version' => 2, 'supersedes_result_reference_id' => $v1]);
 
         try {
             $this->records->recordDiagnosticResultEvidence($mine, $actor);
