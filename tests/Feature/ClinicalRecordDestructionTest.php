@@ -15,7 +15,7 @@ use Modules\ClinicalDocumentation\Services\ClinicalRecordRetention;
 use Modules\HospitalCore\Contracts\AttendanceEvidenceContract;
 use Modules\Laboratory\Contracts\RecordCustodyContract;
 use Modules\Laboratory\Models\LabResult;
-use Modules\Laboratory\Services\ResultService;
+use Modules\Laboratory\Tests\Support\LaboratoryFixture;
 use Modules\Laboratory\Tests\Support\Walk;
 use Tests\Support\ModuleUnderTest;
 use Spatie\Permission\PermissionRegistrar;
@@ -159,7 +159,7 @@ class ClinicalRecordDestructionTest extends TestCase
 
     public function test_a_copy_discovered_while_it_runs_stops_the_rest(): void
     {
-        $this->flakyCustodian(afterCall: 1, then: fn () => app(ResultService::class)->amend($this->walk['line']->id, [['code' => 'K', 'value' => '3.0']], 'Late fix', (string) $this->walk['lab']['admin']->id));
+        $this->flakyCustodian(afterCall: 1, then: fn () => LaboratoryFixture::amend($this->walk['line']->id, [['code' => 'K', 'value' => '3.0']], 'Late fix', (string) $this->walk['lab']['admin']->id));
 
         $this->destroy()->assertSessionHasErrors('destruction');
 
@@ -169,7 +169,7 @@ class ClinicalRecordDestructionTest extends TestCase
 
     public function test_doing_the_action_again_takes_in_a_copy_that_stopped_the_first_run(): void
     {
-        $this->flakyCustodian(afterCall: 1, then: fn () => app(ResultService::class)->amend($this->walk['line']->id, [['code' => 'K', 'value' => '3.0']], 'Late fix', (string) $this->walk['lab']['admin']->id));
+        $this->flakyCustodian(afterCall: 1, then: fn () => LaboratoryFixture::amend($this->walk['line']->id, [['code' => 'K', 'value' => '3.0']], 'Late fix', (string) $this->walk['lab']['admin']->id));
         $this->destroy()->assertSessionHasErrors('destruction');
         $amended = LabResult::where('version', 2)->firstOrFail();
         $this->assertNotNull($amended->values);
