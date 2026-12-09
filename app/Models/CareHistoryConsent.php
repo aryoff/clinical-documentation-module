@@ -18,7 +18,7 @@ class CareHistoryConsent extends Model
 
     protected $table = 'cd_care_history_consents';
 
-    protected $fillable = ['patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'purpose', 'given_by', 'evidence_reference', 'recorded_by', 'recorded_by_name', 'recorded_at', 'withdrawn_at', 'withdrawn_by', 'withdrawn_by_name', 'withdrawal_reason'];
+    protected $fillable = ['patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'purpose', 'given_by', 'evidence_reference', 'recorded_by', 'recorded_by_name', 'recorded_at', 'withdrawn_at', 'withdrawn_by', 'withdrawn_by_name', 'withdrawal_reason', 'updated_at'];
 
     protected $casts = ['recorded_at' => 'datetime', 'withdrawn_at' => 'datetime'];
 

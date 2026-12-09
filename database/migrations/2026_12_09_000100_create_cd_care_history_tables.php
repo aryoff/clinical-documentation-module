@@ -31,7 +31,7 @@ return new class extends Migration
             $table->timestamp('closed_at')->nullable();
             $table->string('close_reason', 32)->nullable();
             $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
             $table->softDeletes();
             $table->index(['practitioner_account_id', 'closed_at']);
         });

@@ -73,6 +73,7 @@ class ZiggyRoutePublishingTest extends TestCase
             "clinicaldocumentation.disclosure.verifications.store",
             "clinicaldocumentation.disclosure.consents.store",
             "clinicaldocumentation.disclosure.consents.withdraw",
+            "clinicaldocumentation.care-history.consents.withdraw",
         ],
     ];
 
@@ -224,7 +225,7 @@ class ZiggyRoutePublishingTest extends TestCase
         if (ModuleUnderTest::isEnabled("HospitalCore")) {
             $routes = [...$routes, ...self::OPTIONAL_NON_CLINICAL_ROUTES];
         }
-        if (app(CapabilityRegistry::class)->providerBindings("bpjs-integration.external-care-history") !== []) {
+        if (app(CapabilityRegistry::class)->isResolved("bpjs-integration.external-care-history")) {
             $routes = array_merge_recursive($routes, self::OPTIONAL_CARE_HISTORY_ROUTES);
         }
 

@@ -143,7 +143,12 @@ class CareHistoryAccessTest extends TestCase
         $authorization = $this->viewer->requests[0]['authorization_id'];
         $this->state($session)->assertJson(['viewer_permitted' => true]);
 
+        $updatedAt = fn (): string => (string) DB::table('cd_care_history_consents')->where('id', $consent)->value('updated_at');
+        $recordedUpdatedAt = $updatedAt();
+        $this->travel(1)->minutes();
+
         $this->post(route('clinicaldocumentation.care-history.consents.withdraw', $consent), ['reason' => 'Patient withdrew'])->assertSessionHasNoErrors();
+        $this->assertGreaterThan($recordedUpdatedAt, $updatedAt());
 
         $this->state($session)->assertJson(['viewer_permitted' => false, 'reason' => 'consent_withdrawn']);
         $this->launch($session)->assertExactJson(['outcome' => 'denied', 'reason' => 'consent_withdrawn']);
