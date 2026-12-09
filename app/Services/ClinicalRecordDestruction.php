@@ -249,6 +249,11 @@ final class ClinicalRecordDestruction
         foreach (DiagnosisAssertion::query()->where('patient_id', $patientId)->whereNotNull('evidence_refs')->pluck('evidence_refs') as $refs) {
             $cited = [...$cited, ...array_intersect((array) $refs, $evidenceIds)];
         }
+        // A signed coding abstract keeps the identity it was signed under, so earlier identities are asked too.
+        $identities = app(\Modules\ClinicalDocumentation\Support\ClinicalPatientIdentity::class)->resolve($patientId)['source_patient_ids'];
+        foreach (\Modules\ClinicalDocumentation\Models\CodingAbstract::query()->whereIn('patient_id', $identities)->pluck('evidence_refs') as $refs) {
+            $cited = [...$cited, ...array_intersect(array_column((array) $refs, 'id'), $evidenceIds)];
+        }
 
         return array_values(array_unique($cited));
     }

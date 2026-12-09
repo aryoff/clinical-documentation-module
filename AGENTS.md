@@ -94,6 +94,13 @@ Root ADR 0034 / #474. This module owns who may be handed a result; Laboratory (a
 - **Indexes**: the disclosure evidence tables are looked up by request or patient (ascending `(request_id, …)`, `(patient_id, created_at)` and `(patient_id, withdrawn_at)`), not listed newest-first by actor, so they deliberately do not carry the `(causer_id, created_at DESC)` audit indexes of Modules/AGENTS.md; Laboratory's access events, which auditors list newest-first, do.
 - **Ability** `clinicaldocumentation.disclosure.manage` (not a clinical authority) gates the Disclosure Officer routes in plain FormRequests. There is no UI page yet.
 
+## Claim coding evidence
+
+- **Capability** `clinicaldocumentation.claim-coding-evidence` (`ClaimCodingEvidenceContract`), spec in `contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md`.
+- `cd_coding_abstracts` is insert-only, one row per signed revision: a correction is the next revision. It keeps the identity it was signed under (resolved forward at read, never refiled) and its cited results are protected from destruction.
+- Readiness is derived at read time from what was signed after the revision; there is no stored stale flag.
+- Abilities `clinicaldocumentation.coding.{record,read}` are not clinical authorities. There is no UI page yet.
+
 ## Clinical Audit Standards
 - **Access-as-Event (Log-on-Read)**: Every "Read" operation on a clinical document must be logged.
 - **Addendum-Only Immutability**: Once a clinical document is signed, it is immutable. Corrections must be created as linked `ClinicalAddendum` records that preserve the original. A *document* has no `superseded` state.

@@ -13,6 +13,7 @@ Preferred Indonesian wording for the ClinicalDocumentation UI. `provisional` ter
 | Diagnosis Assertion | Penetapan Diagnosis | — | provisional | — |
 | Superseded | Digantikan | — | provisional | — |
 | Diagnostic Result Evidence | Bukti Hasil Diagnostik | — | provisional | — |
+| Coding Abstract | Abstrak Pengodean | — | provisional | — |
 | Presented external evidence | Bukti eksternal yang dibawa pasien | — | provisional | — |
 | Custody (of evidence) | Penyimpanan (bukti) | Kustodi | provisional | — |
 | Access audit | Audit akses | — | provisional | — |

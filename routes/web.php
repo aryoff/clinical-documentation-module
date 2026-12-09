@@ -39,6 +39,9 @@ Route::middleware(["web", "auth"])->prefix("clinical-documentation/disclosure")-
     Route::post("/consents/{consent}/withdraw", [ClinicalDisclosureController::class, "withdrawConsent"])->whereUuid("consent")->name("consents.withdraw");
 });
 
+Route::middleware(["web", "auth"])->post("clinical-documentation/coding-abstracts", [\Modules\ClinicalDocumentation\Http\Controllers\ClinicalCodingController::class, "store"])
+    ->name("clinicaldocumentation.coding.store");
+
 Route::middleware(["web", "auth"])->group(function () {
     Route::get("/clinical-documentation/patients/{patient}/record", [
         ClinicalDocumentationController::class,

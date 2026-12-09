@@ -62,6 +62,7 @@ class ZiggyRoutePublishingTest extends TestCase
             "clinicaldocumentation.archive",
         ],
         "clinicaldocumentation.audit.view" => ["clinicaldocumentation.audit"],
+        "clinicaldocumentation.coding.record" => ["clinicaldocumentation.coding.store"],
         "clinicaldocumentation.disclosure.manage" => [
             "clinicaldocumentation.disclosure.requests.store",
             "clinicaldocumentation.disclosure.verifications.store",

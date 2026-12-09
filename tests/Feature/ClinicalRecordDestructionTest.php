@@ -127,6 +127,19 @@ class ClinicalRecordDestructionTest extends TestCase
         $this->assertNotNull(DiagnosticResultEvidence::where('patient_id', $this->patientId)->firstOrFail()->summary);
     }
 
+    public function test_evidence_cited_by_a_signed_coding_abstract_stays_protected(): void
+    {
+        $id = (string) \Illuminate\Support\Str::uuid();
+        \Modules\ClinicalDocumentation\Models\CodingAbstract::create([
+            'coding_reference' => $id, 'revision' => 1, 'scope_key' => $id, 'registration_id' => $id, 'care_context' => 'outpatient',
+            'patient_id' => $this->patientId, 'summary_document_id' => $id, 'diagnoses' => [], 'procedures' => [], 'episode_manifest' => [],
+            'evidence_refs' => [['type' => 'diagnostic_result_evidence', 'id' => DiagnosticResultEvidence::where('patient_id', $this->patientId)->firstOrFail()->id]],
+            'coder_id' => (string) $this->officer->id, 'coder_name' => 'x', 'signed_at' => now(),
+        ]);
+
+        $this->destroy()->assertSessionHasErrors('patient_id');
+    }
+
     public function test_a_patient_with_an_archived_copy_whose_custody_is_unproven_is_blocked(): void
     {
         DB::table('cd_archive_packages')->insert([
