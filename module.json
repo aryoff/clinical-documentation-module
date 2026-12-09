@@ -22,12 +22,23 @@
         "clinicaldocumentation.retention.hold",
         "clinicaldocumentation.retention.extend",
         "clinicaldocumentation.retention.destroy",
-        "clinicaldocumentation.disclosure.manage"
+        "clinicaldocumentation.disclosure.manage",
+        "clinicaldocumentation.care-history.access"
     ],
     "dictionary": [],
     "require": [],
     "capabilities": {
         "provides": [
+            {
+                "id": "clinicaldocumentation.care-history-authorization",
+                "version": "1.0.0",
+                "modes": ["sync"],
+                "contracts": {
+                    "sync": "contracts/clinicaldocumentation.care-history-authorization/v1/contract.md"
+                },
+                "providerContractTest": "tests/Contract/CareHistoryAuthorizationContractTest.php",
+                "binding": "Modules\\ClinicalDocumentation\\Contracts\\CareHistoryAuthorizationContract"
+            },
             {
                 "id": "clinicaldocumentation.disclosure-authorization",
                 "version": "1.0.0",
@@ -90,6 +101,20 @@
             }
         ],
         "consumes": [
+            {
+                "id": "bpjs-integration.external-care-history",
+                "version": "^1.0",
+                "mode": "sync",
+                "required": false,
+                "consumerContractTest": "tests/Contract/CareHistoryViewerConsumerTest.php"
+            },
+            {
+                "id": "hospitalcore.clinical-authority-snapshot",
+                "version": "^1.0",
+                "mode": "sync",
+                "required": false,
+                "consumerContractTest": "tests/Contract/ClinicalAuthoritySnapshotConsumerTest.php"
+            },
             {
                 "id": "medicalrecords.ciphertext-vault",
                 "version": "^1.0",

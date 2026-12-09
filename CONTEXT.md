@@ -67,6 +67,15 @@ The patient authorization whose evidence ClinicalDocumentation owns when disclos
 **Clinical Disclosure Request**:
 The recorded request for a specified disclosure, with recipient identity verification and evidence of its actual basis: self-access, patient authorization, established representative authority or a specific statutory basis. ClinicalDocumentation owns the request evidence and decision; a basis not dependent on patient consent carries its own evidence rather than fabricated consent.
 
+**Care History Session**:
+The time-boxed, closable authority under which the treating clinician of one active care episode may launch an external care-history viewer. It ends when it is closed, expires, the clinician signs out or the episode ends, and is distinct from the login session and from authoring authority.
+
+**Care History Consent**:
+The patient's explicit consent to view their external care history in one care episode. Registration, treatment and disclosure consent are not substitutes; withdrawal ends access without rewriting past decisions.
+
+**Care History Launch Authorization**:
+The recorded, revocable decision for one launch, naming the session, patient identity revision, episode, practitioner authority and consent it relied on. Viewer links and contents are never part of it.
+
 **Clinical File Staging**:
 A short-lived protected FileVault object used to validate and encrypt a clinical artifact before verified archive custody.
 

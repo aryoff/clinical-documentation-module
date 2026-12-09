@@ -1,4 +1,4 @@
-import { Head, router, useForm } from "@inertiajs/react";
+import { Head, Link, router, useForm } from "@inertiajs/react";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { FileLock2, FilePenLine } from "lucide-react";
 import { type ActionBarHandle } from "@/Components/ActionBar";
@@ -15,7 +15,7 @@ import { joinParts } from "../Support/ids";
 type Document = { id: string; payload: Record<string, unknown>; encountered_at: string };
 type PresentedExternalEvidence = { id: string; claim: string; staged_by_name: string; staged_at: string; original_filename: string | null; file_url: string; can_open_file: boolean };
 type ReviewedExternalEvidence = PresentedExternalEvidence & { incorporated: boolean };
-type EditProps = { document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
+type EditProps = { careHistoryHref?: string | null; document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
 type ClinicalDocumentForm = { payload: Record<string, any>; encountered_at: string };
 
 const EditActionBar = ({ document }: { document: Document }) => {
@@ -85,11 +85,12 @@ const EditLayout = ({
     </AuthenticatedLayout>;
 };
 
-const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated }: EditProps) => {
+const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated, careHistoryHref }: EditProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("edit.edit_clinical_draft")} />
     <p className={"mb-6 text-sm text-muted-foreground"}>{t("edit.drafts_remain_private_to")}</p>
+    {careHistoryHref && <Button asChild variant={"outline"} className={"mb-6"}><Link href={careHistoryHref}>{t("care_history.title")}</Link></Button>}
     {reviewedExternalEvidence.some((evidence) => !evidence.incorporated) && <div className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-reviewed"}>
         <p>{t("edit.evidence_review_recorded_decide")}</p>
         {reviewedExternalEvidence.filter((evidence) => !evidence.incorporated).map((evidence) => route().has("clinicaldocumentation.presented-external-evidence.incorporate") && <Button key={evidence.id} id={joinParts("", "record-external-evidence-incorporation-", evidence.id)} className={"mt-3 mr-2"} size={"sm"} onClick={() => router.post(route("clinicaldocumentation.presented-external-evidence.incorporate", evidence.id), { document_id: document.id })}>{t("edit.record_incorporation_decision")}</Button>)}

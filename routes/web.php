@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\ClinicalDocumentation\Http\Controllers\CareHistoryController;
 use Modules\ClinicalDocumentation\Http\Controllers\ClinicalDisclosureController;
 use Modules\ClinicalDocumentation\Http\Controllers\ClinicalDocumentationController;
 use Modules\ClinicalDocumentation\Http\Controllers\ClinicalRecordDestructionController;
@@ -30,6 +31,19 @@ Route::middleware(["web", "auth"])->prefix("clinical-documentation/retention")->
     Route::get("/destruction", [ClinicalRecordDestructionController::class, "index"])->name("destruction.index");
     Route::post("/patients/{patient}/destroy", [ClinicalRecordDestructionController::class, "destroy"])->whereUuid("patient")->name("destroy");
     Route::post("/destruction/{destruction}/resume", [ClinicalRecordDestructionController::class, "resume"])->whereUuid("destruction")->name("destruction.resume");
+});
+
+// External care history. Opening and launching exist only where a viewer provider is composed; closing and withdrawing always do.
+Route::middleware(["web", "auth"])->prefix("clinical-documentation/care-history")->name("clinicaldocumentation.care-history.")->group(function () {
+    Route::middleware("capability:bpjs-integration.external-care-history")->group(function () {
+        Route::get("/", [CareHistoryController::class, "show"])->name("show");
+        Route::post("/sessions", [CareHistoryController::class, "open"])->name("sessions.store");
+        Route::post("/sessions/{session}/consents", [CareHistoryController::class, "storeConsent"])->whereUuid("session")->name("consents.store");
+        Route::post("/sessions/{session}/launch", [CareHistoryController::class, "launch"])->whereUuid("session")->name("sessions.launch");
+    });
+    Route::get("/sessions/{session}/state", [CareHistoryController::class, "state"])->whereUuid("session")->name("sessions.state");
+    Route::post("/sessions/{session}/close", [CareHistoryController::class, "close"])->whereUuid("session")->name("sessions.close");
+    Route::post("/consents/{consent}/withdraw", [CareHistoryController::class, "withdrawConsent"])->whereUuid("consent")->name("consents.withdraw");
 });
 
 Route::middleware(["web", "auth"])->prefix("clinical-documentation/disclosure")->name("clinicaldocumentation.disclosure.")->group(function () {

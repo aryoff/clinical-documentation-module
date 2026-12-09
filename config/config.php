@@ -9,6 +9,11 @@ return [
         // Destruction executes only when this is switched on; off by default.
         'destruction_enabled' => (bool) env('CLINICALDOCUMENTATION_DESTRUCTION_ENABLED', false),
     ],
+    // External care-history access: how long one treating session lasts and which practitioner types may hold one.
+    'care_history' => [
+        'session_minutes' => (int) env('CLINICALDOCUMENTATION_CARE_HISTORY_SESSION_MINUTES', 30),
+        'practitioner_types' => ['doctor'],
+    ],
     'disclosure' => [
         // Facility-configurable, not a legal enumeration: the non-consensual routes a Disclosure Officer may record as the
         // basis, each carrying its own request evidence.

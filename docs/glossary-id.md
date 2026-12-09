@@ -4,6 +4,8 @@ Preferred Indonesian wording for the ClinicalDocumentation UI. `provisional` ter
 
 | English | Indonesian | Avoid | Status | Reviewer |
 | --- | --- | --- | --- | --- |
+| Care history session | Sesi riwayat perawatan | — | provisional | — |
+| External care history | Riwayat perawatan eksternal | — | provisional | — |
 | Clinical document | Dokumen klinis | Berkas klinis | provisional | — |
 | Draft (private) | Draf (pribadi) | Konsep | provisional | — |
 | Sign and lock | Tandatangani dan kunci | — | provisional | — |

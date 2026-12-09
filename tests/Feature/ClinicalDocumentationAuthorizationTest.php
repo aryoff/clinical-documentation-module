@@ -90,6 +90,26 @@ class ClinicalDocumentationAuthorizationTest extends TestCase
         $this->assertSame(403, $request()->getStatusCode());
     }
 
+    // clinicaldocumentation.care-history.access
+
+    public function test_the_care_history_ability_opens_care_history_and_nothing_else_does(): void
+    {
+        $request = fn () => $this->get(route('clinicaldocumentation.care-history.sessions.state', (string) \Illuminate\Support\Str::uuid()));
+
+        $holder = User::factory()->create();
+        $holder->givePermissionTo('clinicaldocumentation.care-history.access');
+        $this->actingAs($holder);
+        // Authorized: past the gate, the unknown session is simply not found.
+        $this->assertSame(404, $request()->getStatusCode());
+
+        $others = User::factory()->create();
+        foreach (['records.read', 'audit.view', 'disclosure.manage'] as $other) {
+            $others->givePermissionTo('clinicaldocumentation.'.$other);
+        }
+        $this->actingAs($others);
+        $this->assertSame(403, $request()->getStatusCode());
+    }
+
     // clinicaldocumentation.retention.destroy
 
     public function test_the_destroy_ability_opens_destruction_and_nothing_else_does(): void

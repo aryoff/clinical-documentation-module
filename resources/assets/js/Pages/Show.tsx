@@ -30,6 +30,7 @@ type ShowProps = {
     immutabilityNotice?: string | null;
     canArchive?: boolean;
     canAssertDiagnosis?: boolean;
+    careHistoryHref?: string | null;
     diagnoses: DiagnosisLineage;
 };
 
@@ -185,7 +186,7 @@ const ShowLayout = ({
     </AuthenticatedLayout>;
 };
 
-const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, diagnoses }: ShowProps) => {
+const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses }: ShowProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("show.clinical_document")} />
@@ -206,6 +207,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, di
             </Button>}
             {canArchive && <Button variant={"outline"} onClick={() => router.post(route("clinicaldocumentation.archive", document.document_id))}>
                 <Archive className={"mr-1 size-4"} />{t("show.request_archive")}</Button>}
+            {careHistoryHref && <Button asChild variant={"outline"}><Link href={careHistoryHref}>{t("care_history.title")}</Link></Button>}
             {route().has("clinicaldocumentation.diagnoses.index") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.diagnoses.index", diagnoses.patient_id)}>{t("show.diagnosis_history")}</Link>
             </Button>}

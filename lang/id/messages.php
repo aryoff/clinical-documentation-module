@@ -1,6 +1,15 @@
 <?php
 
 return [
+    "care_history_refused_not_treating_practitioner" => "Hanya klinisi yang merawat episode ini yang dapat menggunakan riwayat perawatan.",
+    "care_history_refused_actor_not_permitted" => "Akun Anda tidak boleh menggunakan riwayat perawatan.",
+    "care_history_refused_registration_unavailable" => "Registrasi rumah sakit tidak dapat diperiksa saat ini.",
+    "care_history_refused_episode_not_active" => "Episode perawatan ini sudah tidak aktif.",
+    "care_history_refused_identity_not_verified" => "Identitas pasien belum terverifikasi.",
+    "care_history_refused_identity_changed" => "Identitas pasien berubah. Mulai sesi baru.",
+    "care_history_refused_practitioner_authority_missing" => "Anda tidak memiliki Kewenangan Klinis yang berlaku untuk akses ini.",
+    "care_history_refused_session_closed" => "Sesi riwayat perawatan telah ditutup.",
+    "care_history_refused_session_expired" => "Sesi riwayat perawatan telah berakhir.",
     "destruction_dependencies_unacknowledged" => "Pastikan tidak ada rekam klinis yang masih memerlukan isi ini sebelum memusnahkannya.",
     "destruction_not_enabled" => "Pemusnahan tidak diaktifkan pada penerapan ini.",
     "destruction_not_authorized" => "Pemusnahan ini tidak diizinkan untuk dilanjutkan.",

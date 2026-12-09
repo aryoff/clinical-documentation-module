@@ -62,6 +62,11 @@ class ZiggyRoutePublishingTest extends TestCase
             "clinicaldocumentation.archive",
         ],
         "clinicaldocumentation.audit.view" => ["clinicaldocumentation.audit"],
+        "clinicaldocumentation.care-history.access" => [
+            "clinicaldocumentation.care-history.sessions.state",
+            "clinicaldocumentation.care-history.sessions.close",
+            "clinicaldocumentation.care-history.consents.withdraw",
+        ],
         "clinicaldocumentation.disclosure.manage" => [
             "clinicaldocumentation.disclosure.requests.store",
             "clinicaldocumentation.disclosure.verifications.store",

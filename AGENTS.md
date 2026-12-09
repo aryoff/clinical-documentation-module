@@ -94,6 +94,15 @@ Root ADR 0034 / #474. This module owns who may be handed a result; Laboratory (a
 - **Indexes**: the disclosure evidence tables are looked up by request or patient (ascending `(request_id, …)`, `(patient_id, created_at)` and `(patient_id, withdrawn_at)`), not listed newest-first by actor, so they deliberately do not carry the `(causer_id, created_at DESC)` audit indexes of Modules/AGENTS.md; Laboratory's access events, which auditors list newest-first, do.
 - **Ability** `clinicaldocumentation.disclosure.manage` (not a clinical authority) gates the Disclosure Officer routes in plain FormRequests. There is no UI page yet.
 
+## External Care History Access
+
+clinical-documentation-module#18. This module decides who may launch an external care-history viewer; the provider (BpjsIntegration, optional) obtains it.
+
+- **Capability** `clinicaldocumentation.care-history-authorization`: `authorize(...)` per launch (recorded), `recheck(...)` (read-only). Contract: `contracts/clinicaldocumentation.care-history-authorization/v1/contract.md`, which also states the `bpjs-integration.external-care-history` operation this module calls.
+- **The viewer URL is never durable**: it is answered as JSON with `no-store` and kept in React state only. Never put it in Inertia props, flash data, audit metadata, logs or an exception message.
+- **Closing** is by the open page polling the session state (plus its own expiry timer); anything but a clear yes closes the viewer. Signing out closes sessions server-side.
+- **Ability** `clinicaldocumentation.care-history.access`, plus an accepted handoff and a Clinical Authority in force for `documents.author` held by a configured practitioner type.
+
 ## Clinical Audit Standards
 - **Access-as-Event (Log-on-Read)**: Every "Read" operation on a clinical document must be logged.
 - **Addendum-Only Immutability**: Once a clinical document is signed, it is immutable. Corrections must be created as linked `ClinicalAddendum` records that preserve the original. A *document* has no `superseded` state.

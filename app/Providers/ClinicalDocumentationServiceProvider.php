@@ -63,6 +63,14 @@ class ClinicalDocumentationServiceProvider extends ServiceProvider
             );
         }
 
+        // Signing out ends the account's care-history sessions.
+        Event::listen(\Illuminate\Auth\Events\Logout::class, function (\Illuminate\Auth\Events\Logout $event): void {
+            if ($event->user !== null) {
+                $this->app->make(\Modules\ClinicalDocumentation\Services\CareHistorySessions::class)
+                    ->closeAllFor((string) $event->user->getAuthIdentifier());
+            }
+        });
+
         Event::listen(self::PATIENT_RECONCILED_FACT, [
             ReassignReconciledPatient::class,
             "handle",
@@ -89,6 +97,19 @@ class ClinicalDocumentationServiceProvider extends ServiceProvider
         $this->app->scoped(
             PatientLastVisitPort::class,
             CapabilityPatientLastVisit::class,
+        );
+        // Scoped: each reaches its providers by capability ID and answers from whichever composition is running.
+        $this->app->scoped(
+            \Modules\ClinicalDocumentation\Contracts\CareHistoryAuthorizationContract::class,
+            \Modules\ClinicalDocumentation\Services\CareHistoryAuthorization::class,
+        );
+        $this->app->scoped(
+            \Modules\ClinicalDocumentation\Contracts\CareHistoryViewerPort::class,
+            \Modules\ClinicalDocumentation\Services\Capabilities\CapabilityCareHistoryViewer::class,
+        );
+        $this->app->scoped(
+            \Modules\ClinicalDocumentation\Contracts\ClinicalAuthoritySnapshotPort::class,
+            \Modules\ClinicalDocumentation\Services\Capabilities\CapabilityClinicalAuthoritySnapshot::class,
         );
         $this->app->singleton(
             ActiveClinicalRecordContract::class,

@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
+use Modules\ClinicalDocumentation\Contracts\CareHistoryViewerPort;
 use Modules\ClinicalDocumentation\Http\Requests\AmendClinicalDocumentRequest;
 use Modules\ClinicalDocumentation\Http\Requests\ViewActiveClinicalRecordRequest;
 use Modules\ClinicalDocumentation\Models\ClinicalHandoff;
@@ -249,6 +250,7 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Show", [
             "document" => $document,
+            "careHistoryHref" => $this->careHistoryHref($request, (string) $document["handoff_id"]),
             "immutabilityNotice" => $request
                 ->session()
                 ->get(self::IMMUTABLE_NOTICE_KEY),
@@ -280,6 +282,7 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Edit", [
             "document" => $document,
+            "careHistoryHref" => $this->careHistoryHref($request, $document->handoff_id),
             "presentedExternalEvidence" => $this->externalEvidence->unreviewedForDocument(
                 $document,
                 $request->user(),
@@ -509,6 +512,19 @@ class ClinicalDocumentationController extends Controller
     public function destroy(string $id): never
     {
         abort(405, __("clinicaldocumentation::messages.never_deleted"));
+    }
+
+    /** The way into care history, only for the treating clinician of this episode and only where a viewer is composed. */
+    private function careHistoryHref(Request $request, string $handoffId): ?string
+    {
+        $user = $request->user();
+        if (! app(CareHistoryViewerPort::class)->available()
+            || $user?->can("clinicaldocumentation.care-history.access") !== true
+            || ! ClinicalHandoff::query()->whereKey($handoffId)->where("recipient_id", (string) $user->id)->exists()) {
+            return null;
+        }
+
+        return route("clinicaldocumentation.care-history.show", ["handoff_id" => $handoffId]);
     }
 
     private function authoredDocument(

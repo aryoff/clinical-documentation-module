@@ -1,6 +1,15 @@
 <?php
 
 return [
+    "care_history_refused_not_treating_practitioner" => "Only the treating clinician of this care episode can use care history.",
+    "care_history_refused_actor_not_permitted" => "Your account may not use care history.",
+    "care_history_refused_registration_unavailable" => "The hospital registration cannot be checked right now.",
+    "care_history_refused_episode_not_active" => "This care episode is no longer active.",
+    "care_history_refused_identity_not_verified" => "The patient's identity is not verified.",
+    "care_history_refused_identity_changed" => "The patient's identity changed. Start a new session.",
+    "care_history_refused_practitioner_authority_missing" => "You have no Clinical Authority in force for this access.",
+    "care_history_refused_session_closed" => "The care-history session was closed.",
+    "care_history_refused_session_expired" => "The care-history session expired.",
     "destruction_dependencies_unacknowledged" => "Confirm that no retained clinical record still needs this content before destroying it.",
     "destruction_not_enabled" => "Destruction is not enabled in this deployment.",
     "destruction_not_authorized" => "This destruction is not authorized to continue.",
