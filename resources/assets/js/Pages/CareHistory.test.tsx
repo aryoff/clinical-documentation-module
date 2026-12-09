@@ -39,8 +39,7 @@ describe("care history viewer", () => {
         vi.useFakeTimers();
         get.mockReset().mockResolvedValue({ data: { viewer_permitted: true, reason: null } });
         post.mockReset().mockResolvedValue({ data: { outcome: "ready", url: URL_, expires_at: null } });
-        vi.stubGlobal("route", Object.assign((name: string) => name, { has: () => true }));
-        window.route = globalThis.route;
+        vi.stubGlobal("route", (name?: string) => name ?? { has: () => true });
         window.axios = { get, post } as unknown as typeof window.axios;
     });
     afterEach(() => {
