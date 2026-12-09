@@ -11,7 +11,8 @@ return new class extends Migration
     public function up(): void
     {
         // Authorization evidence for external care-history launches. A session is only ever closed once, a consent only
-        // withdrawn once, a decision never changed, so none of these has a soft delete. No column holds a viewer URL or content.
+        // withdrawn once, a decision never changed (insert-only, so no soft delete). Sessions and consents are mutated, so they
+        // carry soft deletes. No column holds a viewer URL or content.
 
         // The treating clinician's time-boxed session for one patient, registration and care episode.
         Schema::create('cd_care_history_sessions', function (Blueprint $table): void {
@@ -25,9 +26,12 @@ return new class extends Migration
             // Digest of the verified identity the session was opened on.
             $table->string('identity_revision', 64);
             $table->timestamp('opened_at')->useCurrent();
-            $table->timestamp('expires_at')->useCurrent();
+            $table->timestamp('expires_at');
             $table->timestamp('closed_at')->nullable();
             $table->string('close_reason', 32)->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->softDeletes();
             $table->index(['practitioner_account_id', 'closed_at']);
         });
 
@@ -49,6 +53,9 @@ return new class extends Migration
             $table->foreignUuid('withdrawn_by')->nullable()->constrained('users');
             $table->string('withdrawn_by_name')->nullable();
             $table->text('withdrawal_reason')->nullable();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->softDeletes();
             $table->index(['registration_id', 'episode_reference_id']);
         });
 
@@ -71,6 +78,8 @@ return new class extends Migration
             $table->string('outcome', 8);
             $table->string('reason', 40)->nullable();
             $table->timestamp('decided_at')->useCurrent();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
             $table->index(['session_id', 'decided_at']);
         });
     }

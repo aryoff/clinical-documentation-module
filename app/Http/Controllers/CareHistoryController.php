@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ClinicalDocumentation\Exceptions\CareHistoryRefused;
 use Modules\ClinicalDocumentation\Http\Requests\CareHistoryAccessRequest;
+use Modules\ClinicalDocumentation\Http\Requests\ShowCareHistoryRequest;
 use Modules\ClinicalDocumentation\Http\Requests\LaunchCareHistoryRequest;
 use Modules\ClinicalDocumentation\Http\Requests\OpenCareHistorySessionRequest;
 use Modules\ClinicalDocumentation\Http\Requests\RecordCareHistoryConsentRequest;
@@ -24,9 +25,9 @@ final class CareHistoryController extends Controller
 {
     public function __construct(private readonly CareHistorySessions $sessions) {}
 
-    public function show(CareHistoryAccessRequest $request, CareHistoryAuthorization $authorization): Response
+    public function show(ShowCareHistoryRequest $request, CareHistoryAuthorization $authorization): Response
     {
-        $handoff = ClinicalHandoff::query()->findOrFail((string) $request->validate(['handoff_id' => ['required', 'uuid']])['handoff_id']);
+        $handoff = ClinicalHandoff::query()->findOrFail((string) $request->validated('handoff_id'));
         $actorId = (string) $request->user()->id;
         abort_unless($handoff->recipient_id === $actorId, 403);
 

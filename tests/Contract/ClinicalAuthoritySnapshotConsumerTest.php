@@ -24,21 +24,16 @@ class ClinicalAuthoritySnapshotConsumerTest extends TestCase
         $this->assertFalse($consumer['required']);
     }
 
-    public function test_an_account_with_no_authority_gets_nothing_with_or_without_the_provider(): void
+    public function test_without_a_provider_nothing_is_returned(): void
     {
+        $this->useRegistry(null);
+
         $this->assertNull(app(ClinicalAuthoritySnapshotPort::class)->snapshotFor((string) Str::uuid(), 'clinicaldocumentation.documents.author'));
     }
 
     public function test_the_port_forwards_to_a_composed_provider(): void
     {
-        $bindings = app(CapabilityRegistry::class)->providerBindings('hospitalcore.clinical-authority-snapshot');
-        if ($bindings === []) {
-            $this->assertNull(app(ClinicalAuthoritySnapshotPort::class)->snapshotFor((string) Str::uuid(), 'x'));
-
-            return;
-        }
-
-        $this->app->instance($bindings[0], new class
+        $this->useRegistry(new class
         {
             /** @return array<string, mixed> */
             public function snapshotFor(string $accountId, string $ability): array
@@ -48,5 +43,25 @@ class ClinicalAuthoritySnapshotConsumerTest extends TestCase
         });
 
         $this->assertSame('practitioner-1', app(ClinicalAuthoritySnapshotPort::class)->snapshotFor('a', 'b')['practitioner_id']);
+    }
+
+    /** Declares the provider the way a real module does, so the answer never depends on what this checkout enables. */
+    private function useRegistry(?object $provider): void
+    {
+        $root = sys_get_temp_dir().'/cd-authority-'.bin2hex(random_bytes(6));
+        mkdir("$root/Modules/AuthorityFixture", 0777, true);
+        file_put_contents("$root/Modules/AuthorityFixture/composer.json", '{"name": "test/authority-fixture"}');
+        file_put_contents("$root/Modules/AuthorityFixture/module.json", json_encode([
+            'name' => 'AuthorityFixture',
+            'capabilities' => ['provides' => [[
+                'id' => 'hospitalcore.clinical-authority-snapshot', 'version' => '1.0.0', 'modes' => ['sync'], 'binding' => 'Fixture\\AuthoritySnapshot',
+                'contracts' => ['sync' => 'contract.md'], 'providerContractTest' => 'Test.php',
+            ]]],
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents("$root/statuses.json", json_encode(['AuthorityFixture' => $provider !== null], JSON_THROW_ON_ERROR));
+        if ($provider !== null) {
+            $this->app->instance('Fixture\\AuthoritySnapshot', $provider);
+        }
+        $this->app->instance(CapabilityRegistry::class, new CapabilityRegistry("$root/Modules", "$root/statuses.json"));
     }
 }

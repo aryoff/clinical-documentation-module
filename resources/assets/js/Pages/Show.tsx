@@ -207,6 +207,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
             </Button>}
             {canArchive && <Button variant={"outline"} onClick={() => router.post(route("clinicaldocumentation.archive", document.document_id))}>
                 <Archive className={"mr-1 size-4"} />{t("show.request_archive")}</Button>}
+            {/* The treating-relationship check depends on the document's data, so route().has() cannot carry it: the server decides and sends careHistoryHref. */}
             {careHistoryHref && <Button asChild variant={"outline"}><Link href={careHistoryHref}>{t("care_history.title")}</Link></Button>}
             {route().has("clinicaldocumentation.diagnoses.index") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.diagnoses.index", diagnoses.patient_id)}>{t("show.diagnosis_history")}</Link>

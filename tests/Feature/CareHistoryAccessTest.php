@@ -94,6 +94,47 @@ class CareHistoryAccessTest extends TestCase
             ->assertSessionHasErrors('purpose');
     }
 
+    public function test_care_history_evidence_models_refuse_edits_and_deletes(): void
+    {
+        $doctor = $this->treatingDoctor();
+        $this->episode = $this->outpatientEpisode($doctor);
+        $session = \Modules\ClinicalDocumentation\Models\CareHistorySession::query()->create([
+            'handoff_id' => $this->episode['handoff_id'], 'patient_id' => $this->episode['patient_id'], 'registration_id' => $this->episode['registration_id'],
+            'episode_owner' => 'outpatient', 'episode_reference_id' => $this->episode['episode_reference_id'], 'practitioner_account_id' => $doctor->id,
+            'identity_revision' => str_repeat('a', 64), 'expires_at' => now()->addHour(),
+        ]);
+        $consent = \Modules\ClinicalDocumentation\Models\CareHistoryConsent::query()->create([
+            'patient_id' => $this->episode['patient_id'], 'registration_id' => $this->episode['registration_id'], 'episode_owner' => 'outpatient',
+            'episode_reference_id' => $this->episode['episode_reference_id'], 'purpose' => 'external_care_history', 'given_by' => 'patient',
+            'evidence_reference' => 'form-1', 'recorded_by' => $doctor->id,
+        ]);
+        $decision = \Modules\ClinicalDocumentation\Models\CareHistoryDecision::query()->create([
+            'session_id' => $session->id, 'consent_id' => $consent->id, 'patient_id' => $this->episode['patient_id'], 'registration_id' => $this->episode['registration_id'],
+            'episode_owner' => 'outpatient', 'episode_reference_id' => $this->episode['episode_reference_id'], 'actor_id' => $doctor->id,
+            'purpose' => 'external_care_history', 'identity_revision' => str_repeat('a', 64), 'outcome' => 'refused', 'reason' => 'consent_missing',
+        ]);
+
+        $this->assertThrowsLogicException(fn () => $decision->update(['reason' => 'x']));
+        $this->assertThrowsLogicException(fn () => $decision->delete());
+        $this->assertThrowsLogicException(fn () => $consent->update(['evidence_reference' => 'edited']));
+        $this->assertThrowsLogicException(fn () => $consent->delete());
+
+        $consent->refresh()->update(['withdrawn_at' => now(), 'withdrawn_by' => $doctor->id, 'withdrawal_reason' => 'asked']);
+        $this->assertThrowsLogicException(fn () => $consent->refresh()->update(['withdrawal_reason' => 'again', 'withdrawn_at' => now()]));
+    }
+
+    private function assertThrowsLogicException(callable $action): void
+    {
+        try {
+            $action();
+        } catch (\LogicException) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $this->fail('Expected the evidence guard to refuse.');
+    }
+
     public function test_withdrawn_consent_closes_the_viewer_and_refuses_relaunch(): void
     {
         $session = $this->openSession();

@@ -90,6 +90,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, p
   return <>
     <Head title={t("edit.edit_clinical_draft")} />
     <p className={"mb-6 text-sm text-muted-foreground"}>{t("edit.drafts_remain_private_to")}</p>
+    {/* The treating-relationship check depends on the document's data, so route().has() cannot carry it: the server decides and sends careHistoryHref. */}
     {careHistoryHref && <Button asChild variant={"outline"} className={"mb-6"}><Link href={careHistoryHref}>{t("care_history.title")}</Link></Button>}
     {reviewedExternalEvidence.some((evidence) => !evidence.incorporated) && <div className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-reviewed"}>
         <p>{t("edit.evidence_review_recorded_decide")}</p>
