@@ -34,6 +34,9 @@ An immutable finalized result of one source version, from any registered diagnos
 **Clinical Diagnosis Read**:
 A purpose-scoped read of the complete Diagnosis Assertion Lineage and its linked diagnostic-result evidence, including prior interpretations and the current assertion heads. It permits an authorized clinician to make a decision but does not itself grant authoring authority.
 
+**Coding Abstract**:
+The signed classification of one care episode: its ordered diagnosis and procedure codes, each citing the signed evidence behind it, accountable to a named coder. It is distinct from a Diagnosis Assertion, which is the clinician's statement. A correction is a new signed revision, and signed clinical evidence added afterwards holds the abstract until it is reviewed.
+
 **Allergy Assertion**:
 A clinically authored structured statement of substance, reaction, severity, verification, and active status that optional safety consumers may read.
 

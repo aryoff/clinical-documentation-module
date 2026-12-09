@@ -70,6 +70,23 @@ class ClinicalDocumentationAuthorizationTest extends TestCase
         }
     }
 
+    // clinicaldocumentation.coding.record at the HTTP boundary. coding.read has no route; both its outcomes are proven at the capability in ClaimCodingEvidenceContractTest.
+
+    public function test_the_coding_ability_opens_the_coding_route_and_the_read_ability_does_not(): void
+    {
+        $request = fn () => $this->postJson(route('clinicaldocumentation.coding.store'), []);
+
+        $holder = User::factory()->create();
+        $holder->givePermissionTo('clinicaldocumentation.coding.record');
+        $this->actingAs($holder);
+        $request()->assertUnprocessable()->assertJsonValidationErrors(['registration_id', 'diagnoses', 'procedures']);
+
+        $reader = User::factory()->create();
+        $reader->givePermissionTo('clinicaldocumentation.coding.read');
+        $this->actingAs($reader);
+        $request()->assertForbidden();
+    }
+
     // clinicaldocumentation.disclosure.manage
 
     public function test_the_disclosure_ability_opens_the_disclosure_workflow_and_nothing_else_does(): void

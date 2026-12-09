@@ -68,6 +68,7 @@ class ZiggyRoutePublishingTest extends TestCase
             "clinicaldocumentation.care-history.sessions.close",
             "clinicaldocumentation.care-history.consents.withdraw",
         ],
+        "clinicaldocumentation.coding.record" => ["clinicaldocumentation.coding.store"],
         "clinicaldocumentation.disclosure.manage" => [
             "clinicaldocumentation.disclosure.requests.store",
             "clinicaldocumentation.disclosure.verifications.store",

@@ -48,4 +48,13 @@ return [
     "assertion_type_supplement" => "tambahan",
     "assertion_type_supersession" => "penggantian",
     "disclosure_consent_not_found" => "Persetujuan pengungkapan tidak ditemukan untuk pasien ini.",
+    "coding_signed" => "Pengodean episode ditandatangani.",
+    "coding_episode_unknown" => "Tidak ada serah terima klinis yang membuka episode perawatan ini.",
+    "coding_summary_not_signed_for_episode" => "Ringkasan klinis harus berupa dokumen episode perawatan ini yang sudah ditandatangani.",
+    "coding_revision_stale" => "Pengodean sudah berubah sejak Anda membukanya. Tinjau revisi terkini terlebih dahulu.",
+    "coding_system_unsupported" => "Sistem pengodean ini tidak dapat digunakan di sini.",
+    "coding_code_invalid" => "Kode tidak sesuai dengan sistem pengodeannya.",
+    "coding_evidence_not_current" => "Rujuk bukti Registrasi Rumah Sakit ini yang sudah ditandatangani dan masih berlaku.",
+    "coding_principal_diagnoses" => "Tetapkan tepat satu diagnosis utama untuk setiap sistem pengodean.",
+    "coding_principal_procedures" => "Tetapkan paling banyak satu prosedur utama untuk setiap sistem pengodean.",
 ];

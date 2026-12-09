@@ -48,4 +48,13 @@ return [
     "assertion_type_supplement" => "supplement",
     "assertion_type_supersession" => "supersession",
     "disclosure_consent_not_found" => "The disclosure consent was not found for this patient.",
+    "coding_signed" => "Episode coding signed.",
+    "coding_episode_unknown" => "No clinical handoff opened this care episode.",
+    "coding_summary_not_signed_for_episode" => "The clinical summary must be a signed document of this care episode.",
+    "coding_revision_stale" => "The coding has changed since you opened it. Review the current revision first.",
+    "coding_system_unsupported" => "This coding system cannot be used here.",
+    "coding_code_invalid" => "The code does not match its coding system.",
+    "coding_evidence_not_current" => "Cite signed, current evidence of this Hospital Registration.",
+    "coding_principal_diagnoses" => "Name exactly one principal diagnosis for each coding system.",
+    "coding_principal_procedures" => "Name at most one principal procedure for each coding system.",
 ];

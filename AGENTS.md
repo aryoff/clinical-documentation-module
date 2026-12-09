@@ -104,6 +104,15 @@ clinical-documentation-module#18. This module decides who may launch an external
 - **Evidence tables**: `cd_care_history_decisions` is insert-only. `cd_care_history_consents` is written once and only ever withdrawn: the sole write exception is the withdrawal columns (`withdrawn_at`, `withdrawn_by`, `withdrawn_by_name`, `withdrawal_reason`, `updated_at`), one withdrawal, never deleted. Sessions are only ever closed once. Decisions are indexed `(session_id, decided_at)` because they are read per session in order, not listed by actor.
 - **Ability** `clinicaldocumentation.care-history.access`, plus an accepted handoff and a Clinical Authority in force for `documents.author` held by a configured practitioner type.
 
+## Claim coding evidence
+
+- **Capability** `clinicaldocumentation.claim-coding-evidence` (`ClaimCodingEvidenceContract`), spec in `contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md`.
+- `cd_coding_abstracts` is insert-only, one row per signed revision: a correction is the next revision. `CodingAbstract` refuses update and delete in its model guards (`updating` and `deleting` throw), has no write exception and no `softDeletes`; `created_at`/`updated_at` are database defaults and `$timestamps` is false so the guards stay exact. It keeps the identity it was signed under (resolved forward at read, never refiled) and its cited results are protected from destruction.
+- Readiness is derived at read time from what was signed after the revision; there is no stored stale flag.
+- Abilities `clinicaldocumentation.coding.{record,read}` are not clinical authorities. There is no UI page yet.
+- **Plural JSON columns**: `diagnoses`, `procedures` and `evidence_refs` on `cd_coding_abstracts` are JSON collections, so their names are plural on purpose, as with the disclosure tables (the singular-column rule in database/AGENTS.md is for scalar columns).
+- **Permission coverage exception**: `clinicaldocumentation.coding.read` has no HTTP route; it is exercised through the capability in `tests/Contract/ClaimCodingEvidenceContractTest.php` in both outcomes (authorized claims operator reads; an actor without it, such as the coder, gets `not_authorized`). `coding.record` is covered at the HTTP boundary by the same test through the coding route.
+
 ## Clinical Audit Standards
 - **Access-as-Event (Log-on-Read)**: Every "Read" operation on a clinical document must be logged.
 - **Addendum-Only Immutability**: Once a clinical document is signed, it is immutable. Corrections must be created as linked `ClinicalAddendum` records that preserve the original. A *document* has no `superseded` state.
@@ -138,6 +147,7 @@ This module makes extensive use of `module.json` for system integration:
 - **Frontend Tests**: `npx vitest run Modules/ClinicalDocumentation/resources/assets/js`
 - **Browser Journey**: `./vendor/bin/sail vendor/bin/pest --configuration=phpunit.dusk.xml --group=clinical-authoring` — select by group, not by path; a path argument matches nothing against that configuration's suites.
 - **Permission coverage**: every string in `module.json` `permissions` is exercised at the HTTP boundary in both outcomes by `tests/Feature/ClinicalDocumentationAuthorizationTest.php`. Adding a permission means adding its authorized and its denied test there.
+- **Permission exception**: `clinicaldocumentation.coding.read` has no HTTP route; see "Claim coding evidence" above for how it is covered.
 - **Authoring needs a handoff**: no care context accepts a Clinical Handoff through its own UI yet, so tests accept one through `ActiveClinicalRecordContract::acceptHandoff()` before driving the authoring routes.
 
 ## Emergency Access (Break Glass)

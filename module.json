@@ -23,7 +23,9 @@
         "clinicaldocumentation.retention.extend",
         "clinicaldocumentation.retention.destroy",
         "clinicaldocumentation.disclosure.manage",
-        "clinicaldocumentation.care-history.access"
+        "clinicaldocumentation.care-history.access",
+        "clinicaldocumentation.coding.record",
+        "clinicaldocumentation.coding.read"
     ],
     "dictionary": [],
     "require": [],
@@ -98,6 +100,16 @@
                 },
                 "providerContractTest": "tests/Contract/DiagnosisFactRepublicationContractTest.php",
                 "binding": "Modules\\ClinicalDocumentation\\Contracts\\DiagnosisFactRepublicationContract"
+            },
+            {
+                "id": "clinicaldocumentation.claim-coding-evidence",
+                "version": "1.0.0",
+                "modes": ["sync"],
+                "contracts": {
+                    "sync": "contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md"
+                },
+                "providerContractTest": "tests/Contract/ClaimCodingEvidenceContractTest.php",
+                "binding": "Modules\\ClinicalDocumentation\\Contracts\\ClaimCodingEvidenceContract"
             }
         ],
         "consumes": [
