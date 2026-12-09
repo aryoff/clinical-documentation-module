@@ -105,13 +105,13 @@ class CareHistoryAccessTest extends TestCase
         ]);
         $consent = \Modules\ClinicalDocumentation\Models\CareHistoryConsent::query()->create([
             'patient_id' => $this->episode['patient_id'], 'registration_id' => $this->episode['registration_id'], 'episode_owner' => 'outpatient',
-            'episode_reference_id' => $this->episode['episode_reference_id'], 'purpose' => 'external_care_history', 'given_by' => 'patient',
+            'episode_reference_id' => $this->episode['episode_reference_id'], 'purpose' => 'external-care-history', 'given_by' => 'patient',
             'evidence_reference' => 'form-1', 'recorded_by' => $doctor->id,
         ]);
         $decision = \Modules\ClinicalDocumentation\Models\CareHistoryDecision::query()->create([
             'session_id' => $session->id, 'consent_id' => $consent->id, 'patient_id' => $this->episode['patient_id'], 'registration_id' => $this->episode['registration_id'],
             'episode_owner' => 'outpatient', 'episode_reference_id' => $this->episode['episode_reference_id'], 'actor_id' => $doctor->id,
-            'purpose' => 'external_care_history', 'identity_revision' => str_repeat('a', 64), 'outcome' => 'refused', 'reason' => 'consent_missing',
+            'purpose' => 'external-care-history', 'identity_revision' => str_repeat('a', 64), 'outcome' => 'refused', 'reason' => 'consent_missing',
         ]);
 
         $this->assertThrowsLogicException(fn () => $decision->update(['reason' => 'x']));

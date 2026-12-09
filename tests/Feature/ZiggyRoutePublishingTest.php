@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ClinicalDocumentation\Tests\Feature;
 
 use App\Models\User;
+use App\Support\CapabilityRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\ClinicalDocumentation\Tests\Support\CredentialsClinicalActors;
 use Spatie\Permission\PermissionRegistrar;
@@ -81,6 +82,16 @@ class ZiggyRoutePublishingTest extends TestCase
             "clinicaldocumentation.presented-external-evidence.create",
             "clinicaldocumentation.presented-external-evidence.store",
             "clinicaldocumentation.presented-external-evidence.file",
+        ],
+    ];
+
+    /** Routes available only when a provider of the optional external care-history viewer is composed. */
+    private const OPTIONAL_CARE_HISTORY_ROUTES = [
+        "clinicaldocumentation.care-history.access" => [
+            "clinicaldocumentation.care-history.show",
+            "clinicaldocumentation.care-history.sessions.store",
+            "clinicaldocumentation.care-history.consents.store",
+            "clinicaldocumentation.care-history.sessions.launch",
         ],
     ];
 
@@ -209,13 +220,14 @@ class ZiggyRoutePublishingTest extends TestCase
     /** @return array<string, list<string>> */
     private function nonClinicalRoutes(): array
     {
-        if (!ModuleUnderTest::isEnabled("HospitalCore")) {
-            return self::NON_CLINICAL_ROUTES;
+        $routes = self::NON_CLINICAL_ROUTES;
+        if (ModuleUnderTest::isEnabled("HospitalCore")) {
+            $routes = [...$routes, ...self::OPTIONAL_NON_CLINICAL_ROUTES];
+        }
+        if (app(CapabilityRegistry::class)->providerBindings("bpjs-integration.external-care-history") !== []) {
+            $routes = array_merge_recursive($routes, self::OPTIONAL_CARE_HISTORY_ROUTES);
         }
 
-        return [
-            ...self::NON_CLINICAL_ROUTES,
-            ...self::OPTIONAL_NON_CLINICAL_ROUTES,
-        ];
+        return $routes;
     }
 }

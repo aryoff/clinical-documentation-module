@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ClinicalDocumentation\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\ClinicalDocumentation\Contracts\CareHistoryAuthorizationContract;
@@ -44,6 +45,7 @@ final class CareHistoryAuthorization implements CareHistoryAuthorizationContract
                 'episode_owner' => $session->episode_owner,
                 'episode_reference_id' => $session->episode_reference_id,
                 'actor_id' => $actorId,
+                'actor_name' => User::query()->find($actorId)?->name,
                 'purpose' => self::PURPOSE,
                 'identity_revision' => $session->identity_revision,
                 'practitioner_id' => $verdict['authority']['practitioner_id'] ?? null,

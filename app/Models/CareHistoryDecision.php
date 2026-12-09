@@ -16,7 +16,7 @@ class CareHistoryDecision extends Model
 
     protected $table = 'cd_care_history_decisions';
 
-    protected $fillable = ['session_id', 'consent_id', 'patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'actor_id', 'purpose', 'identity_revision', 'practitioner_id', 'authority_snapshot', 'outcome', 'reason', 'decided_at'];
+    protected $fillable = ['session_id', 'consent_id', 'patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'actor_id', 'actor_name', 'purpose', 'identity_revision', 'practitioner_id', 'authority_snapshot', 'outcome', 'reason', 'decided_at'];
 
     protected $casts = ['authority_snapshot' => 'array', 'decided_at' => 'datetime'];
 

@@ -49,6 +49,7 @@ final class CareHistorySessions
                 'episode_owner' => $handoff->source_owner,
                 'episode_reference_id' => $handoff->source_reference_id,
                 'practitioner_account_id' => $actorId,
+                'practitioner_name' => User::query()->find($actorId)?->name,
                 'identity_revision' => $assessment['identity_revision'],
                 'opened_at' => now(),
                 'expires_at' => now()->addMinutes((int) config('clinicaldocumentation.care_history.session_minutes')),
@@ -127,6 +128,7 @@ final class CareHistorySessions
                     'withdrawn_by' => $actorId,
                     'withdrawn_by_name' => User::query()->find($actorId)?->name,
                     'withdrawal_reason' => $reason,
+                    'updated_at' => now(),
                 ]);
                 $this->audit('care_history_consent_withdrawn', $actorId, $each->patient_id, ['consent_id' => $each->id]);
             }
@@ -208,7 +210,7 @@ final class CareHistorySessions
     private function end(CareHistorySession $session, string $reason): void
     {
         // Closed once: the first reason stands.
-        if (CareHistorySession::query()->whereKey($session->id)->whereNull('closed_at')->update(['closed_at' => now(), 'close_reason' => $reason]) === 1) {
+        if (CareHistorySession::query()->whereKey($session->id)->whereNull('closed_at')->update(['closed_at' => now(), 'close_reason' => $reason, 'updated_at' => now()]) === 1) {
             $this->audit('care_history_session_closed', $session->practitioner_account_id, $session->patient_id, ['session_id' => $session->id, 'reason' => $reason]);
         }
     }

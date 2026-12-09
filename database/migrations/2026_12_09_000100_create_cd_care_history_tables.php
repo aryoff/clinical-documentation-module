@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('episode_owner', 32);
             $table->uuid('episode_reference_id');
             $table->foreignUuid('practitioner_account_id')->constrained('users');
+            $table->string('practitioner_name')->nullable();
             // Digest of the verified identity the session was opened on.
             $table->string('identity_revision', 64);
             $table->timestamp('opened_at')->useCurrent();
@@ -30,7 +31,7 @@ return new class extends Migration
             $table->timestamp('closed_at')->nullable();
             $table->string('close_reason', 32)->nullable();
             $table->timestamp('created_at')->useCurrent();
-            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
+            $table->timestamp('updated_at')->useCurrent();
             $table->softDeletes();
             $table->index(['practitioner_account_id', 'closed_at']);
         });
@@ -69,6 +70,7 @@ return new class extends Migration
             $table->string('episode_owner', 32);
             $table->uuid('episode_reference_id');
             $table->foreignUuid('actor_id')->constrained('users');
+            $table->string('actor_name')->nullable();
             $table->string('purpose', 40);
             $table->string('identity_revision', 64);
             $table->uuid('practitioner_id')->nullable();

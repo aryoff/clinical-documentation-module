@@ -86,4 +86,31 @@ class CareHistoryAuthorizationContractTest extends TestCase
         $this->assertSame('purpose_not_supported', $answer['reason']);
         $this->assertNull($answer['authorization_id']);
     }
+
+    public function test_every_refusal_holds_with_the_optional_provider_absent(): void
+    {
+        $this->composeCareHistory(null);
+        $doctor = $this->treatingDoctor();
+        $episode = $this->outpatientEpisode($doctor);
+        $sessions = app(CareHistorySessions::class);
+        $authority = app(CareHistoryAuthorizationContract::class);
+        $session = $sessions->open($episode['handoff_id'], (string) $doctor->id);
+        $ask = fn (?string $registration = null, ?string $reference = null): array => $authority->authorize(
+            $session->id, (string) $doctor->id, $registration ?? $episode['registration_id'], $reference ?? $episode['episode_reference_id'], 'external-care-history',
+        );
+
+        $this->assertSame('episode_mismatch', $ask((string) Str::uuid())['reason']);
+        $this->assertSame('consent_missing', $ask()['reason']);
+
+        $consent = $sessions->recordConsent($session->id, (string) $doctor->id, 'patient', 'signed-form-1');
+        $granted = $ask();
+        $this->assertTrue($granted['authorized']);
+
+        $sessions->withdrawConsent($consent->id, (string) $doctor->id, 'changed their mind');
+        $this->assertSame('consent_withdrawn', $ask()['reason']);
+        $this->assertSame('consent_withdrawn', $authority->recheck($granted['authorization_id'])['reason']);
+
+        $this->travel(2)->days();
+        $this->assertSame('session_expired', $ask()['reason']);
+    }
 }

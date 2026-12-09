@@ -16,7 +16,7 @@ class CareHistorySession extends Model
 
     protected $table = 'cd_care_history_sessions';
 
-    protected $fillable = ['handoff_id', 'patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'practitioner_account_id', 'identity_revision', 'opened_at', 'expires_at', 'closed_at', 'close_reason'];
+    protected $fillable = ['handoff_id', 'patient_id', 'registration_id', 'episode_owner', 'episode_reference_id', 'practitioner_account_id', 'practitioner_name', 'updated_at', 'identity_revision', 'opened_at', 'expires_at', 'closed_at', 'close_reason'];
 
     protected $casts = ['opened_at' => 'datetime', 'expires_at' => 'datetime', 'closed_at' => 'datetime'];
 }

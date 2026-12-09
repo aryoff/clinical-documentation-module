@@ -101,6 +101,7 @@ clinical-documentation-module#18. This module decides who may launch an external
 - **Capability** `clinicaldocumentation.care-history-authorization`: `authorize(...)` per launch (recorded), `recheck(...)` (read-only). Contract: `contracts/clinicaldocumentation.care-history-authorization/v1/contract.md`, which also states the `bpjs-integration.external-care-history` operation this module calls.
 - **The viewer URL is never durable**: it is answered as JSON with `no-store` and kept in React state only. Never put it in Inertia props, flash data, audit metadata, logs or an exception message.
 - **Closing** is by the open page polling the session state (plus its own expiry timer); anything but a clear yes closes the viewer. Signing out closes sessions server-side.
+- **Evidence tables**: `cd_care_history_decisions` is insert-only. `cd_care_history_consents` is written once and only ever withdrawn: the sole write exception is the withdrawal columns (`withdrawn_at`, `withdrawn_by`, `withdrawn_by_name`, `withdrawal_reason`, `updated_at`), one withdrawal, never deleted. Sessions are only ever closed once.
 - **Ability** `clinicaldocumentation.care-history.access`, plus an accepted handoff and a Clinical Authority in force for `documents.author` held by a configured practitioner type.
 
 ## Clinical Audit Standards

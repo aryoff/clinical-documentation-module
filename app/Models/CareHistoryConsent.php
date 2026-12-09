@@ -12,7 +12,7 @@ class CareHistoryConsent extends Model
 {
     use HasUuids;
 
-    private const WITHDRAWAL_COLUMNS = ['withdrawn_at', 'withdrawn_by', 'withdrawn_by_name', 'withdrawal_reason'];
+    private const WITHDRAWAL_COLUMNS = ['withdrawn_at', 'withdrawn_by', 'withdrawn_by_name', 'withdrawal_reason', 'updated_at'];
 
     public $timestamps = false;
 
