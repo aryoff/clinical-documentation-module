@@ -180,6 +180,40 @@ class ClaimCodingEvidenceContractTest extends TestCase
         $this->sign(['correction_reason' => 'Late'] + $correction)->assertSessionHasErrors('expected_revision');
     }
 
+    public function test_the_asserting_authority_name_and_lineage_are_preserved_and_the_old_revision_keeps_its_own(): void
+    {
+        $document = $this->signedDocument();
+        $snapshot = ['credential' => 'MD-1', 'role' => 'physician'];
+        $first = $this->records->assertDiagnosis([
+            'document_id' => $document, 'coding_system' => 'ICD-10', 'code' => 'J06.9', 'display' => 'Upper respiratory infection',
+            'assertion_type' => 'initial', 'clinical_authority_snapshot' => $snapshot,
+        ], (string) $this->clinician->id)['assertion_id'];
+        $this->sign($this->coding($document, [$this->principal('J06.9', 'Upper respiratory infection', $first)]))->assertSessionHasNoErrors();
+
+        $evidence = collect($this->readCoding()['abstract']['evidence'])->firstWhere('type', 'diagnosis_assertion');
+        $this->assertSame($snapshot, $evidence['clinical_authority_snapshot']);
+        $this->assertSame($this->clinician->name, $evidence['asserted_by_name']);
+        $this->assertSame($first, $evidence['lineage_id']);
+
+        $newSnapshot = ['credential' => 'MD-2', 'role' => 'consultant'];
+        $second = $this->records->assertDiagnosis([
+            'document_id' => $document, 'coding_system' => 'ICD-10', 'code' => 'J18.9', 'display' => 'Pneumonia',
+            'assertion_type' => 'supersession', 'supersedes_assertion_id' => $first, 'clinical_authority_snapshot' => $newSnapshot,
+        ], (string) $this->clinician->id)['assertion_id'];
+        $this->sign(['expected_revision' => 1, 'correction_reason' => 'Revised'] + $this->coding($document, [$this->principal('J18.9', 'Pneumonia', $second)]))->assertSessionHasNoErrors();
+
+        $current = collect($this->readCoding()['abstract']['evidence'])->firstWhere('type', 'diagnosis_assertion');
+        $this->assertSame($newSnapshot, $current['clinical_authority_snapshot']);
+        $this->assertSame($first, $current['lineage_id']);
+
+        $stale = $this->readCoding(['revision' => 1]);
+        $this->assertSame('revision_stale', $stale['reason']);
+        $old = collect($stale['abstract']['evidence'])->firstWhere('type', 'diagnosis_assertion');
+        $this->assertSame($first, $old['id']);
+        $this->assertSame($snapshot, $old['clinical_authority_snapshot']);
+        $this->assertSame($this->clinician->name, $old['asserted_by_name']);
+    }
+
     public function test_a_signed_addendum_holds_the_coding_until_it_is_signed_again_and_the_old_revision_keeps_its_own_text(): void
     {
         $document = $this->signedDocument(['assessment' => 'Cough']);

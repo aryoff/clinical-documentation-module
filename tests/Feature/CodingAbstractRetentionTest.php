@@ -16,7 +16,7 @@ use Modules\HospitalCore\Contracts\AttendanceEvidenceContract;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
-/** A signed coding abstract's cited results survive destruction. Owns its evidence, so it needs no other custodian and runs in every composition. */
+/** A signed coding abstract's cited results survive destruction. Owns its evidence, so it needs no Laboratory custodian and does not skip when none is composed. */
 class CodingAbstractRetentionTest extends TestCase
 {
     use RefreshDatabase;

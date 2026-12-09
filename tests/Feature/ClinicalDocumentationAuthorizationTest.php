@@ -70,7 +70,7 @@ class ClinicalDocumentationAuthorizationTest extends TestCase
         }
     }
 
-    // clinicaldocumentation.coding.record (coding.read is proven at the capability in ClaimCodingEvidenceContractTest)
+    // clinicaldocumentation.coding.record at the HTTP boundary. coding.read has no route; both its outcomes are proven at the capability in ClaimCodingEvidenceContractTest.
 
     public function test_the_coding_ability_opens_the_coding_route_and_the_read_ability_does_not(): void
     {
