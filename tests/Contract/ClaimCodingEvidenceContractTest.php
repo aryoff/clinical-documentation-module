@@ -221,6 +221,44 @@ class ClaimCodingEvidenceContractTest extends TestCase
         $this->assertSame('coding_missing', $this->readCoding(['care_context' => 'emergency', 'episode_reference_id' => $this->referenceOf($emergency)])['reason']);
     }
 
+    public function test_a_cited_result_that_is_no_longer_held_holds_the_coding_as_evidence_unavailable(): void
+    {
+        $document = $this->signedDocument();
+        $result = $this->releasedResult();
+        $this->sign($this->coding($document, [$this->principal('E87.5', 'Hyperkalaemia', $result->id, 'diagnostic_result_evidence')]))->assertSessionHasNoErrors();
+        $this->assertSame('ready', $this->readCoding()['status']);
+
+        \Modules\ClinicalDocumentation\Support\RetentionDestruction::run(fn () => $result->update(['summary' => null, 'destroyed_at' => now()]));
+
+        $held = $this->readCoding();
+        $this->assertSame(['held', 'evidence_unavailable', 'review_and_sign_coding', 'clinicaldocumentation'], [$held['status'], $held['reason'], $held['action'], $held['action_owner']]);
+        $this->assertSame('review_required', $held['abstract']['review_state']);
+        $this->assertSame([['type' => 'diagnostic_result_evidence', 'id' => $result->id, 'change' => 'unavailable']], $held['changes']);
+    }
+
+    public function test_a_cited_result_that_was_superseded_holds_the_coding_as_evidence_changed(): void
+    {
+        $document = $this->signedDocument();
+        $result = $this->releasedResult();
+        $this->sign($this->coding($document, [$this->principal('E87.5', 'Hyperkalaemia', $result->id, 'diagnostic_result_evidence')]))->assertSessionHasNoErrors();
+
+        $this->releasedResult(['supersedes_result_reference_id' => $result->result_reference_id, 'source_version' => 2]);
+
+        $held = $this->readCoding();
+        $this->assertSame(['held', 'evidence_changed', 'review_and_sign_coding', 'clinicaldocumentation'], [$held['status'], $held['reason'], $held['action'], $held['action_owner']]);
+        $this->assertSame([['type' => 'diagnostic_result_evidence', 'id' => $result->id, 'change' => 'superseded']], $held['changes']);
+    }
+
+    /** @param array<string, mixed> $override */
+    private function releasedResult(array $override = []): \Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence
+    {
+        return \Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence::query()->create($override + [
+            'patient_id' => $this->patientId, 'registration_id' => $this->registrationId, 'source_owner' => 'laboratory', 'result_reference_id' => (string) Str::uuid(),
+            'source_version' => 1, 'coding_system' => 'x', 'code' => 'K', 'display' => 'Potassium', 'summary' => '7.1', 'observed_at' => now(),
+            'released_by' => (string) Str::uuid(), 'released_by_name' => 'Releaser',
+        ]);
+    }
+
     private function referenceOf(string $documentId): string
     {
         return (string) \Illuminate\Support\Facades\DB::table('cd_clinical_documents')

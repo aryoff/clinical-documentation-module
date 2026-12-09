@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // One row per signed revision. Insert-only evidence, so no soft deletes or update timestamps (module AGENTS.md).
+        // One row per signed revision. Insert-only evidence (the model refuses update and delete), so the timestamps are database-defaults and the model keeps $timestamps = false.
         Schema::create('cd_coding_abstracts', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('coding_reference')->index();
@@ -30,6 +30,8 @@ return new class extends Migration
             $table->uuid('coder_id')->index();
             $table->string('coder_name');
             $table->timestamp('signed_at')->useCurrent();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
             $table->unique(['scope_key', 'revision']);
         });
     }

@@ -97,9 +97,10 @@ Root ADR 0034 / #474. This module owns who may be handed a result; Laboratory (a
 ## Claim coding evidence
 
 - **Capability** `clinicaldocumentation.claim-coding-evidence` (`ClaimCodingEvidenceContract`), spec in `contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md`.
-- `cd_coding_abstracts` is insert-only, one row per signed revision: a correction is the next revision. It keeps the identity it was signed under (resolved forward at read, never refiled) and its cited results are protected from destruction.
+- `cd_coding_abstracts` is insert-only, one row per signed revision: a correction is the next revision. `CodingAbstract` refuses update and delete in its model guards (`updating` and `deleting` throw), has no write exception and no `softDeletes`; `created_at`/`updated_at` are database defaults and `$timestamps` is false so the guards stay exact. It keeps the identity it was signed under (resolved forward at read, never refiled) and its cited results are protected from destruction.
 - Readiness is derived at read time from what was signed after the revision; there is no stored stale flag.
 - Abilities `clinicaldocumentation.coding.{record,read}` are not clinical authorities. There is no UI page yet.
+- **Permission coverage exception**: `clinicaldocumentation.coding.read` has no HTTP route; it is exercised through the capability in `tests/Contract/ClaimCodingEvidenceContractTest.php` in both outcomes (authorized claims operator reads; an actor without it, such as the coder, gets `not_authorized`). `coding.record` is covered at the HTTP boundary by the same test through the coding route.
 
 ## Clinical Audit Standards
 - **Access-as-Event (Log-on-Read)**: Every "Read" operation on a clinical document must be logged.
