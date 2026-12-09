@@ -100,6 +100,7 @@ Root ADR 0034 / #474. This module owns who may be handed a result; Laboratory (a
 - `cd_coding_abstracts` is insert-only, one row per signed revision: a correction is the next revision. `CodingAbstract` refuses update and delete in its model guards (`updating` and `deleting` throw), has no write exception and no `softDeletes`; `created_at`/`updated_at` are database defaults and `$timestamps` is false so the guards stay exact. It keeps the identity it was signed under (resolved forward at read, never refiled) and its cited results are protected from destruction.
 - Readiness is derived at read time from what was signed after the revision; there is no stored stale flag.
 - Abilities `clinicaldocumentation.coding.{record,read}` are not clinical authorities. There is no UI page yet.
+- **Plural JSON columns**: `diagnoses`, `procedures` and `evidence_refs` on `cd_coding_abstracts` are JSON collections, so their names are plural on purpose, as with the disclosure tables (the singular-column rule in database/AGENTS.md is for scalar columns).
 - **Permission coverage exception**: `clinicaldocumentation.coding.read` has no HTTP route; it is exercised through the capability in `tests/Contract/ClaimCodingEvidenceContractTest.php` in both outcomes (authorized claims operator reads; an actor without it, such as the coder, gets `not_authorized`). `coding.record` is covered at the HTTP boundary by the same test through the coding route.
 
 ## Clinical Audit Standards
@@ -136,6 +137,7 @@ This module makes extensive use of `module.json` for system integration:
 - **Frontend Tests**: `npx vitest run Modules/ClinicalDocumentation/resources/assets/js`
 - **Browser Journey**: `./vendor/bin/sail vendor/bin/pest --configuration=phpunit.dusk.xml --group=clinical-authoring` — select by group, not by path; a path argument matches nothing against that configuration's suites.
 - **Permission coverage**: every string in `module.json` `permissions` is exercised at the HTTP boundary in both outcomes by `tests/Feature/ClinicalDocumentationAuthorizationTest.php`. Adding a permission means adding its authorized and its denied test there.
+- **Permission exception**: `clinicaldocumentation.coding.read` has no HTTP route; see "Claim coding evidence" above for how it is covered.
 - **Authoring needs a handoff**: no care context accepts a Clinical Handoff through its own UI yet, so tests accept one through `ActiveClinicalRecordContract::acceptHandoff()` before driving the authoring routes.
 
 ## Emergency Access (Break Glass)
