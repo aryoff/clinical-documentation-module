@@ -209,7 +209,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             "author_id" => $actorId,
             "author_name" => $this->actorName($actorId),
             "payload" => $payload,
-            "encountered_at" => $this->clinicalTime($command["encountered_at"] ?? null),
+            "encountered_at" => $this->clinicalTime($template, $command["encountered_at"] ?? null),
         ]);
 
         $this->audit(
@@ -248,7 +248,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             );
         }
         if (array_key_exists("encountered_at", $allowed)) {
-            $allowed["encountered_at"] = $this->clinicalTime($allowed["encountered_at"]);
+            $allowed["encountered_at"] = $this->clinicalTime($document->template, $allowed["encountered_at"]);
         }
         $document->fill($allowed)->save();
         $this->audit(
@@ -329,7 +329,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             "author_name" => $this->actorName($actorId),
             "reason" => $reason,
             "payload" => $payload,
-            "encountered_at" => $this->clinicalTime($command["encountered_at"] ?? null),
+            "encountered_at" => $this->clinicalTime($document->template, $command["encountered_at"] ?? null),
         ]);
         $this->audit(
             "addendum_created",
@@ -1349,10 +1349,19 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         return $document;
     }
 
-    /** The instant stated, in the application's timezone: a stated offset is converted, never dropped on write. */
-    private function clinicalTime(mixed $stated): Carbon
+    /**
+     * A summary exports its clinical time as an instant, so a stated offset is converted to the application's timezone
+     * instead of being dropped on write. Other documents keep the stated wall time, which their chronology is ordered by.
+     */
+    private function clinicalTime(string $template, mixed $stated): mixed
     {
-        return $stated === null ? now() : Carbon::parse($stated)->setTimezone((string) config("app.timezone"));
+        if ($stated === null) {
+            return now();
+        }
+
+        return SummaryProfile::isSummary($template)
+            ? Carbon::parse($stated)->setTimezone((string) config("app.timezone"))
+            : $stated;
     }
 
     private function assertDocumentAuthor(
