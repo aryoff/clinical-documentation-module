@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
+use Modules\ClinicalDocumentation\Contracts\DiagnosisFactRepublicationContract;
 use Modules\ClinicalDocumentation\Contracts\DiagnosisReplayContract;
 use Modules\ClinicalDocumentation\Tests\Support\CredentialsClinicalActors;
 use Modules\ClinicalDocumentation\Tests\Support\RegistersDiagnosticSpecialties;
@@ -179,7 +180,7 @@ class DiagnosisReplayContractTest extends TestCase
         $this->assertSame($canonical, $this->replay($successor)['assertion']['patient_id']);
 
         $republished = [];
-        $morbidity = app(\Modules\ClinicalDocumentation\Contracts\DiagnosisFactRepublicationContract::class);
+        $morbidity = app(DiagnosisFactRepublicationContract::class);
         $morbidity->registerConsumer('morbidity', function (array $fact) use (&$republished): void {
             $republished[] = $fact;
         }, fn (): bool => true);
