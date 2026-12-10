@@ -71,6 +71,8 @@ test('a clinician records a diagnosis, revises it, and both revisions stay reada
 
     $page->fill('#diagnosis_code', 'J18.9')
         ->fill('#diagnosis_display', 'Pneumonia, unspecified organism')
+        ->select('#clinical_role', 'Principal diagnosis')
+        ->fill('#clinical_rank', '1')
         ->press('#record_diagnosis')
         // The badge an asserted head carries. The panel heading "Diagnosis" is
         // on screen before this and would pass instantly.
@@ -81,6 +83,7 @@ test('a clinician records a diagnosis, revises it, and both revisions stay reada
     $initial = DiagnosisAssertion::query()->sole();
     expect($initial->assertion_type)->toBe('initial')
         ->and($initial->revision)->toBe(1)
+        ->and([$initial->clinical_role, $initial->clinical_rank])->toBe(['principal', 1])
         ->and($initial->lineage_id)->toBe($initial->id);
 
     // With a head standing, `initial` is no longer on offer — a care journey

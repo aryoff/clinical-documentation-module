@@ -72,7 +72,8 @@ interface ActiveClinicalRecordContract
      * the caller, and — for a supersession only — the required
      * supersedes_assertion_id. The first assertion of a care journey must be
      * `initial`, and a supersession may only name an assertion that is still a
-     * current head.
+     * current head. An optional clinical_role (`principal`, `secondary`) and,
+     * only with a role, clinical_rank record the clinician's own designation.
      *
      * @param array<string, mixed> $command
      * @return array<string, mixed>
