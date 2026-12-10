@@ -14,6 +14,7 @@ Preferred Indonesian wording for the ClinicalDocumentation UI. `provisional` ter
 | Break-Glass | Break-Glass | — | provisional | — |
 | Diagnosis Assertion | Penetapan Diagnosis | — | provisional | — |
 | Superseded | Digantikan | — | provisional | — |
+| Clinical Designation (principal/secondary diagnosis) | Peran Klinis (diagnosis utama/sekunder) | — | provisional | — |
 | Diagnostic Result Evidence | Bukti Hasil Diagnostik | — | provisional | — |
 | Coding Abstract | Abstrak Pengodean | — | provisional | — |
 | Presented external evidence | Bukti eksternal yang dibawa pasien | — | provisional | — |

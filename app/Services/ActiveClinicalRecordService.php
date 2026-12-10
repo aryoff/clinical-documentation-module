@@ -509,6 +509,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             );
         }
         $evidenceIds = $this->citedEvidenceIds($command, $document->patient_id);
+        [$clinicalRole, $clinicalRank] = $this->designation($command);
 
         return DB::transaction(function () use (
             $assertionType,
@@ -516,6 +517,8 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             $actorId,
             $document,
             $evidenceIds,
+            $clinicalRole,
+            $clinicalRank,
         ): array {
             $openedJourney = DiagnosisAssertion::query()
                 ->where("registration_id", $document->registration_id)
@@ -556,6 +559,8 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
                 "code" => $command["code"],
                 "display" => $command["display"],
                 "assertion_type" => $assertionType,
+                "clinical_role" => $clinicalRole,
+                "clinical_rank" => $clinicalRank,
                 "revision" => $revision,
                 "supersedes_assertion_id" => $predecessorId,
                 "evidence_refs" => $evidenceIds === [] ? null : $evidenceIds,
@@ -1033,6 +1038,26 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
      * @param  array<string, mixed>  $command
      * @return list<string>
      */
+    /**
+     * @param  array<string, mixed>  $command
+     * @return array{0: string|null, 1: int|null} the stated clinical role and rank; a rank only ranks a role
+     */
+    private function designation(array $command): array
+    {
+        $role = $command["clinical_role"] ?? null;
+        $rank = $command["clinical_rank"] ?? null;
+        if (
+            ($role !== null && !in_array($role, DiagnosisAssertion::CLINICAL_ROLES, true)) ||
+            ($rank !== null && ($role === null || filter_var($rank, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 999]]) === false))
+        ) {
+            throw new InvalidDiagnosisAssertion(
+                __("clinicaldocumentation::messages.diagnosis_designation_invalid"),
+            );
+        }
+
+        return [$role, $rank === null ? null : (int) $rank];
+    }
+
     private function citedEvidenceIds(array $command, string $patientId): array
     {
         $ids = $command["evidence_ids"] ?? [];
@@ -1152,6 +1177,8 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
                             ): array => array_merge(
                                 $this->assertionFact($assertion),
                                 [
+                                    "clinical_role" => $assertion->clinical_role,
+                                    "clinical_rank" => $assertion->clinical_rank,
                                     "is_current" => !isset(
                                         $successorOf[$assertion->id],
                                     ),

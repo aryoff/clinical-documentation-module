@@ -34,6 +34,8 @@ export type EvidenceFact = {
 };
 
 export type LineageAssertion = AssertionFact & {
+    clinical_role: "principal" | "secondary" | null;
+    clinical_rank: number | null;
     is_current: boolean;
     supersedes_assertion_id: string | null;
     superseded_by: string | null;
@@ -76,6 +78,8 @@ export const DiagnosisLineageView = ({
                         <span className={"text-sm"}>{assertion.display}</span>
                         <Badge variant={"outline"}>{t("diagnosis_lineage.revision_badge", { revision: assertion.revision })}</Badge>
                         <Badge variant={"outline"}>{t(`diagnosis_lineage.type.${assertion.assertion_type}`)}</Badge>
+                        {assertion.clinical_role && <Badge variant={"outline"}>{t(`diagnosis_lineage.role.${assertion.clinical_role}`)}</Badge>}
+                        {assertion.clinical_rank && <Badge variant={"outline"}>{t("diagnosis_lineage.rank_badge", { rank: assertion.clinical_rank })}</Badge>}
                         {assertion.is_current
                             ? <Badge>{t("diagnosis_lineage.current_diagnosis")}</Badge>
                             : <Badge variant={"secondary"}>{t("diagnosis_lineage.superseded")}</Badge>}

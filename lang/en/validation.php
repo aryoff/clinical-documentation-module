@@ -7,6 +7,8 @@ return [
         'authority_evidence_kind' => 'authority evidence kind',
         'basis' => 'basis',
         'claim' => 'claim',
+        'clinical_rank' => 'diagnosis rank',
+        'clinical_role' => 'diagnosis role',
         'code' => 'diagnosis code',
         'coding_system' => 'coding system',
         'consent_id' => 'consent',

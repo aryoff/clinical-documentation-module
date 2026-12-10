@@ -104,6 +104,13 @@ clinical-documentation-module#18. This module decides who may launch an external
 - **Evidence tables**: `cd_care_history_decisions` is insert-only. `cd_care_history_consents` is written once and only ever withdrawn: the sole write exception is the withdrawal columns (`withdrawn_at`, `withdrawn_by`, `withdrawn_by_name`, `withdrawal_reason`, `updated_at`), one withdrawal, never deleted. Sessions are only ever closed once. Decisions are indexed `(session_id, decided_at)` because they are read per session in order, not listed by actor.
 - **Ability** `clinicaldocumentation.care-history.access`, plus an accepted handoff and a Clinical Authority in force for `documents.author` held by a configured practitioner type.
 
+## Diagnosis replay
+
+- **Capability** `clinicaldocumentation.diagnosis-replay` (`DiagnosisReplayContract`), spec in `contracts/clinicaldocumentation.diagnosis-replay/v1/contract.md`. Exact replay for regulatory reporting; `diagnosis-fact-republication` stays current-canonical for morbidity and the two must not be merged.
+- `cd_diagnosis_assertions.recorded_patient_id` is the identity at commit. `reassignPatient()` refiles `patient_id` only; never refile `recorded_patient_id`.
+- `clinical_role`/`clinical_rank` are what the clinician stated. Never derive them from `assertion_type`, revision or order.
+- **Permission coverage exception**: `clinicaldocumentation.diagnosis.replay` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/DiagnosisReplayContractTest.php`.
+
 ## Claim coding evidence
 
 - **Capability** `clinicaldocumentation.claim-coding-evidence` (`ClaimCodingEvidenceContract`), spec in `contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md`.
@@ -147,7 +154,7 @@ This module makes extensive use of `module.json` for system integration:
 - **Frontend Tests**: `npx vitest run Modules/ClinicalDocumentation/resources/assets/js`
 - **Browser Journey**: `./vendor/bin/sail vendor/bin/pest --configuration=phpunit.dusk.xml --group=clinical-authoring` — select by group, not by path; a path argument matches nothing against that configuration's suites.
 - **Permission coverage**: every string in `module.json` `permissions` is exercised at the HTTP boundary in both outcomes by `tests/Feature/ClinicalDocumentationAuthorizationTest.php`. Adding a permission means adding its authorized and its denied test there.
-- **Permission exception**: `clinicaldocumentation.coding.read` has no HTTP route; see "Claim coding evidence" above for how it is covered.
+- **Permission exception**: `clinicaldocumentation.coding.read` and `clinicaldocumentation.diagnosis.replay` have no HTTP route; see "Claim coding evidence" and "Diagnosis replay" above for how they are covered.
 - **Authoring needs a handoff**: no care context accepts a Clinical Handoff through its own UI yet, so tests accept one through `ActiveClinicalRecordContract::acceptHandoff()` before driving the authoring routes.
 
 ## Emergency Access (Break Glass)

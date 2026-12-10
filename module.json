@@ -25,7 +25,8 @@
         "clinicaldocumentation.disclosure.manage",
         "clinicaldocumentation.care-history.access",
         "clinicaldocumentation.coding.record",
-        "clinicaldocumentation.coding.read"
+        "clinicaldocumentation.coding.read",
+        "clinicaldocumentation.diagnosis.replay"
     ],
     "dictionary": [],
     "require": [],
@@ -63,7 +64,7 @@
             },
             {
                 "id": "clinicaldocumentation.active-clinical-record",
-                "version": "1.5.0",
+                "version": "1.6.0",
                 "modes": ["sync"],
                 "contracts": {
                     "sync": "contracts/clinicaldocumentation.active-clinical-record/v1/contract.md"
@@ -100,6 +101,16 @@
                 },
                 "providerContractTest": "tests/Contract/DiagnosisFactRepublicationContractTest.php",
                 "binding": "Modules\\ClinicalDocumentation\\Contracts\\DiagnosisFactRepublicationContract"
+            },
+            {
+                "id": "clinicaldocumentation.diagnosis-replay",
+                "version": "1.0.0",
+                "modes": ["sync"],
+                "contracts": {
+                    "sync": "contracts/clinicaldocumentation.diagnosis-replay/v1/contract.md"
+                },
+                "providerContractTest": "tests/Contract/DiagnosisReplayContractTest.php",
+                "binding": "Modules\\ClinicalDocumentation\\Contracts\\DiagnosisReplayContract"
             },
             {
                 "id": "clinicaldocumentation.claim-coding-evidence",

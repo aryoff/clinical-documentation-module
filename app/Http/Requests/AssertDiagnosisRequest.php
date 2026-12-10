@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ClinicalDocumentation\Http\Requests;
 
 use Illuminate\Validation\Rule;
+use Modules\ClinicalDocumentation\Models\DiagnosisAssertion;
 
 /**
  * Asserting a diagnosis is the authoring authority, not a new one: the
@@ -29,6 +30,9 @@ class AssertDiagnosisRequest extends ClinicalFormRequest
             'display' => ['required', 'string'],
             'assertion_type' => ['required', Rule::in(['initial', 'supplement', 'supersession'])],
             'note' => ['nullable', 'string'],
+            // The clinician's designation is optional, and a rank only ranks a stated role.
+            'clinical_role' => ['nullable', Rule::in(DiagnosisAssertion::CLINICAL_ROLES)],
+            'clinical_rank' => ['nullable', 'integer', 'min:1', 'max:999', Rule::prohibitedIf(fn (): bool => blank($this->input('clinical_role')))],
             // A supersession that does not say what it corrects would fork the
             // lineage rather than advance it, so the pairing is enforced here
             // as well as in the service.

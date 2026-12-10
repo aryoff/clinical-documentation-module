@@ -30,6 +30,7 @@ return [
     "no_relationship_break_glass" => "You have no treatment relationship with this record. Emergency access requires a reasoned Break-Glass.",
     "never_deleted" => "Clinical documents are never deleted.",
     "diagnosis_needs_icd" => "Diagnosis Assertions require a valid ICD-10 code snapshot.",
+    "diagnosis_designation_invalid" => "A diagnosis role is principal or secondary, and only a stated role can be ranked.",
     "diagnosis_type_invalid" => "A Diagnosis Assertion is initial, supplement, or supersession.",
     "diagnosis_initial_exists" => "This care journey already carries an initial Diagnosis Assertion; supplement or supersede it instead.",
     "diagnosis_first_must_be_initial" => "The first Diagnosis Assertion for a care journey must be an initial assertion.",

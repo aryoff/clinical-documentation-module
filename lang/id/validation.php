@@ -7,6 +7,8 @@ return [
         'authority_evidence_kind' => 'jenis bukti kewenangan',
         'basis' => 'dasar',
         'claim' => 'pernyataan',
+        'clinical_rank' => 'peringkat diagnosis',
+        'clinical_role' => 'peran diagnosis',
         'code' => 'kode diagnosis',
         'coding_system' => 'sistem pengodean',
         'consent_id' => 'persetujuan',

@@ -1,6 +1,6 @@
 # Capability contract: `clinicaldocumentation.active-clinical-record` v1
 
-**Owner:** ClinicalDocumentation · **Interaction mode:** `sync` · **Version:** 1.5.0
+**Owner:** ClinicalDocumentation · **Interaction mode:** `sync` · **Version:** 1.6.0
 
 ClinicalDocumentation alone owns signed clinical content, signed addenda,
 Diagnosis Assertions, Allergy Assertions, clinical access evidence, and archive
@@ -48,7 +48,9 @@ Hospital Registration IDs, and Patient Registry IDs are UUID strings.
 - `assertDiagnosis` accepts an ICD-vocabulary snapshot (`coding_system`,
   `code`, `display`) cited to a signed document, together with an
   `assertion_type` of `initial`, `supplement`, or `supersession` and an optional
-  list of `evidence_ids`. The first assertion of a care journey must be
+  list of `evidence_ids`, and an optional clinician designation: `clinical_role`
+  (`principal` or `secondary`) and `clinical_rank` (a positive integer, only with
+  a role), never derived from the lineage. The first assertion of a care journey must be
   `initial`; a `supplement` opens a parallel lineage; a `supersession` requires
   `supersedes_assertion_id` and may only name an assertion that is still a
   current head. It returns `assertion_id`, `lineage_id`, `revision`,
@@ -64,7 +66,8 @@ Hospital Registration IDs, and Patient Registry IDs are UUID strings.
   Diagnosis Read. It returns `patient_id`, `purpose`, `current` (every
   lineage's head), and `lineages` — each `lineage_id` with its assertions in
   revision order, every assertion carrying `is_current`,
-  `supersedes_assertion_id`, `superseded_by`, and the `evidence` it cited. It
+  `supersedes_assertion_id`, `superseded_by`, `clinical_role`, `clinical_rank`,
+  and the `evidence` it cited. It
   grants no clinical document access.
   `diagnosisLineageForTakeover(patientId, actorId, authorizingActorId,
   handoffId, purpose)` returns the same read to a clinician taking the case
@@ -137,6 +140,10 @@ Consumers declare `^1.0` and may rely only on documented request/response
 keys. v1 adds fields and operations compatibly; weakening immutability,
 handoff-gated authoring, reasoned Break-Glass, or purpose-scoped reads requires
 a new major version.
+
+**1.6.0** adds the optional `clinical_role`/`clinical_rank` designation to
+`assertDiagnosis` and to the lineage read. Exact replay of a committed
+assertion is `clinicaldocumentation.diagnosis-replay`.
 
 **1.5.0** opens `recordDiagnosticResultEvidence` to any registered diagnostic
 specialty, makes a source version's projection idempotent, adds structured

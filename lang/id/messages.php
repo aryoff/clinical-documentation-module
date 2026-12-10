@@ -30,6 +30,7 @@ return [
     "no_relationship_break_glass" => "Anda tidak memiliki hubungan perawatan dengan rekam ini. Akses darurat memerlukan Break-Glass beralasan.",
     "never_deleted" => "Dokumen klinis tidak pernah dihapus.",
     "diagnosis_needs_icd" => "Penetapan Diagnosis memerlukan cuplikan kode ICD-10 yang valid.",
+    "diagnosis_designation_invalid" => "Peran diagnosis berupa utama atau sekunder, dan peringkat hanya berlaku untuk peran yang dinyatakan.",
     "diagnosis_type_invalid" => "Penetapan Diagnosis berupa awal, tambahan, atau penggantian.",
     "diagnosis_initial_exists" => "Perjalanan perawatan ini sudah memiliki Penetapan Diagnosis awal; tambahkan atau gantikan penetapan itu.",
     "diagnosis_first_must_be_initial" => "Penetapan Diagnosis pertama untuk perjalanan perawatan harus berupa penetapan awal.",

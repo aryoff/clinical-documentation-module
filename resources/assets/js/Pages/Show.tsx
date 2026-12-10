@@ -65,6 +65,8 @@ const DiagnosisPanel = ({
     const [display, setDisplay] = useState("");
     const [note, setNote] = useState("");
     const [supersedes, setSupersedes] = useState("");
+    const [role, setRole] = useState("");
+    const [rank, setRank] = useState("");
 
     const assert = (event: FormEvent) => {
         event.preventDefault();
@@ -74,6 +76,8 @@ const DiagnosisPanel = ({
             display,
             assertion_type: assertionType,
             note: note === "" ? null : note,
+            clinical_role: role === "" ? null : role,
+            clinical_rank: role === "" || rank === "" ? null : Number(rank),
             supersedes_assertion_id: assertionType === "supersession" ? supersedes : null,
         });
     };
@@ -109,6 +113,18 @@ const DiagnosisPanel = ({
                 <div className={"space-y-2"}>
                     <Label htmlFor={"diagnosis_display"}>{t("show.diagnosis")}</Label>
                     <Input id={"diagnosis_display"} required placeholder={t("show.acute_pharyngitis_unspecified")} value={display} onChange={(event) => setDisplay(event.target.value)} />
+                </div>
+                <div className={"space-y-2"}>
+                    <Label htmlFor={"clinical_role"}>{t("show.clinical_role")}</Label>
+                    <select id={"clinical_role"} className={selectClasses} value={role} onChange={(event) => setRole(event.target.value)}>
+                        <option value={""}>{t("show.not_designated")}</option>
+                        <option value={"principal"}>{t("show.principal_diagnosis")}</option>
+                        <option value={"secondary"}>{t("show.secondary_diagnosis")}</option>
+                    </select>
+                </div>
+                <div className={"space-y-2"}>
+                    <Label htmlFor={"clinical_rank"}>{t("show.clinical_rank")}</Label>
+                    <Input id={"clinical_rank"} type={"number"} min={1} max={999} disabled={role === ""} value={rank} onChange={(event) => setRank(event.target.value)} />
                 </div>
                 <div className={"space-y-2 md:col-span-2"}>
                     <Label htmlFor={"diagnosis_note"}>{t("show.clinical_reasoning_optional")}</Label>
