@@ -7,7 +7,11 @@ namespace Modules\ClinicalDocumentation\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
-/** One signed version of an episode summary. Insert-only: a correction is the next version. */
+/**
+ * One signed version of an episode summary. Insert-only: a correction is the next version. `created_at`/`updated_at` are
+ * database defaults and `$timestamps` is false so the guards stay exact. `patient_id` is the identity it was first signed
+ * under, never refiled.
+ */
 class SignedSummaryVersion extends Model
 {
     public $timestamps = false;

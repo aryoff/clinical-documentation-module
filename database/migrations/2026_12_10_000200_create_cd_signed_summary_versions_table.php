@@ -28,7 +28,9 @@ return new class extends Migration
             $table->uuid('signed_by');
             $table->string('signed_by_name');
             $table->json('clinical_authority_snapshot')->nullable();
-            $table->timestamp('signed_at');
+            $table->timestamp('signed_at')->useCurrent();
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();
             $table->unique(['document_id', 'version']);
             $table->index(['registration_id', 'care_context', 'episode_reference_id']);
         });

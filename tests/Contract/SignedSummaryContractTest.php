@@ -11,8 +11,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
+use Modules\ClinicalDocumentation\Contracts\HospitalRegistrationPort;
 use Modules\ClinicalDocumentation\Contracts\SignedSummaryContract;
+use Modules\ClinicalDocumentation\Models\AdministrationProjection;
 use Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence;
+use Modules\ClinicalDocumentation\Models\SignedSummaryVersion;
 use Modules\ClinicalDocumentation\Services\ClinicalRecordDestruction;
 use Modules\ClinicalDocumentation\Tests\Support\CredentialsClinicalActors;
 use Tests\TestCase;
@@ -309,6 +312,102 @@ class SignedSummaryContractTest extends TestCase
             ->where('summaryEditor.sections.3.options.0.id', $diagnosis));
         $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $soap))
             ->assertRedirect(route('clinicaldocumentation.show', $soap));
+    }
+
+    public function test_results_doses_and_theatre_notes_are_citable_only_where_the_registration_has_one_care_episode(): void
+    {
+        [$result, $dose] = $this->resultAndDose();
+        $theatre = $this->signedSoap(['procedure' => 'Wound suture'], $this->handoff('operating-room', (string) Str::uuid()));
+        $unattributable = [
+            'supporting_examinations' => $this->ref('diagnostic_result_evidence', $result),
+            'medications' => $this->ref('medication_administration', $dose),
+            'procedures' => $this->ref('clinical_document', $theatre),
+        ];
+        $summary = $this->draft([]);
+        $this->assertSame([$result, $dose, $theatre], $this->offered($summary, [$result, $dose, $theatre]));
+
+        // The same registration goes on to an inpatient stay: nothing says which episode these facts came from.
+        $this->handoff('inpatient', (string) Str::uuid());
+
+        $this->assertSame([], $this->offered($summary, [$result, $dose, $theatre]));
+        foreach ($unattributable as $section => $reference) {
+            $draft = $this->draft([$section => ['references' => [$reference]]]);
+            $this->sign($draft)->assertSessionHasErrors('payload');
+            $this->assertSame('draft', DB::table('cd_clinical_documents')->where('id', $draft)->value('status'), $section);
+        }
+    }
+
+    public function test_a_journey_transferred_to_another_care_context_has_more_than_one_episode_before_its_next_handoff(): void
+    {
+        [$result] = $this->resultAndDose();
+        $this->app->instance(HospitalRegistrationPort::class, new class implements HospitalRegistrationPort
+        {
+            public function describe(string $registrationId): ?array
+            {
+                return ['registration_id' => $registrationId, 'current_owner' => 'inpatient'];
+            }
+
+            public function assertActive(string $registrationId): ?array
+            {
+                return $this->describe($registrationId);
+            }
+        });
+
+        $summary = $this->draft(['supporting_examinations' => ['references' => [$this->ref('diagnostic_result_evidence', $result)]]]);
+        $this->sign($summary)->assertSessionHasErrors('payload');
+    }
+
+    public function test_a_first_signature_that_loses_the_race_for_the_episode_is_refused_not_failed(): void
+    {
+        $summary = $this->draft([]);
+        // Another summary of the same episode is sealed between this signature's check and its insert.
+        SignedSummaryVersion::creating(function (SignedSummaryVersion $version): void {
+            DB::table('cd_signed_summary_versions')->insert([
+                'id' => (string) Str::uuid(), 'document_id' => (string) Str::uuid(), 'version' => 1,
+                'signed_by_name' => 'Other', 'signed_by' => (string) Str::uuid(), 'signed_at' => now(),
+            ] + $version->only(['registration_id', 'care_context', 'episode_reference_id', 'patient_id']));
+        });
+
+        $this->sign($summary)->assertSessionHasErrors('payload');
+        $this->assertSame('draft', DB::table('cd_clinical_documents')->where('id', $summary)->value('status'));
+    }
+
+    public function test_a_malformed_handoff_reference_offers_no_summary_instead_of_failing(): void
+    {
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.create', ['handoff_id' => 'not-an-id']))
+            ->assertOk()->assertInertia(fn ($page) => $page->where('resumeMedisTemplate', null));
+    }
+
+    /** @return array{0: string, 1: string} a diagnostic result and a medication dose recorded under the registration */
+    private function resultAndDose(): array
+    {
+        $result = DiagnosticResultEvidence::query()->create([
+            'patient_id' => $this->patientId, 'registration_id' => $this->registrationId, 'source_owner' => 'laboratory',
+            'result_reference_id' => (string) Str::uuid(), 'source_version' => 1, 'coding_system' => 'LOINC', 'code' => '2823-3', 'display' => 'Potassium',
+            'observed_at' => now(), 'released_by' => (string) $this->clinician->id, 'released_by_name' => 'Dr. Attending', 'recorded_at' => now(),
+        ])->id;
+        $dose = (string) Str::uuid();
+        AdministrationProjection::query()->create([
+            'id' => $dose, 'patient_id' => $this->patientId, 'registration_id' => $this->registrationId,
+            'source_reference' => 'eprescription.medication-administration:'.$dose, 'type' => 'recorded',
+            'fact' => ['medicine' => ['product_name' => 'Paracetamol']], 'occurred_at' => now(),
+        ]);
+
+        return [$result, $dose];
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return list<string> those of these sources the section editor offers
+     */
+    private function offered(string $summary, array $ids): array
+    {
+        $offered = [];
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $summary))->assertInertia(function ($page) use (&$offered): void {
+            $offered = collect($page->toArray()['props']['summaryEditor']['sections'])->flatMap(fn (array $section): array => array_column($section['options'], 'id'))->all();
+        });
+
+        return array_values(array_intersect($ids, $offered));
     }
 
     private function handoff(string $context, string $reference): string

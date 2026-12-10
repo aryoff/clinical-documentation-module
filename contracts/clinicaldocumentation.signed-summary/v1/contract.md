@@ -15,6 +15,12 @@ Version 1 is the signed document. Every signed addendum to it is the next versio
 it changes (`payload.sections`), and the others stand. A version never changes: nothing in it follows identity
 reconciliation, a later addendum or destruction of a cited result's content. An episode has one summary.
 
+## What may be cited
+
+A signed source written under the episode's own handoff. Diagnostic results, medication administrations and the notes of a
+service that is never an episode itself (an operating room) name only the Hospital Registration: they can be cited only
+while the registration has a single care episode. With several, they are refused rather than attributed by guess.
+
 ## Queries
 
 Both need `actor_id`, an account holding `clinicaldocumentation.summary.export`, and `purpose` `regulatory-reporting`.
@@ -51,7 +57,8 @@ what is held marked.
 
 - `document_id`, `version`, `summary_type` (`outpatient-resume-medis`), `template_version`, `care_context` (`outpatient`),
   `registration_id`, `episode_reference_id`
-- `patient_id`: the Patient Registry UUID the summary was first signed under. A consumer resolves the current identity itself
+- `patient_id`: the Patient Registry UUID the summary was first signed under. It is deliberately not resolved forward through
+  reconciliation (as in diagnosis replay), so a version reads the same forever. A consumer resolves the current identity itself
 - `author` `{id, name}`: the accountable author
 - `clinical_time`: when the care the summary describes happened, as the author stated it. `signed_at`: when this version
   was signed. A late signature shows as the distance between them
@@ -66,7 +73,9 @@ what is held marked.
     always applicable
   - `evidence` `provided`, `missing`, or null when inapplicable. Omit an inapplicable section from a report; a missing one
     holds it
-  - `references[]` `{kind, id, committed_at, content}`: the exact source version. Each kind is immutable, so `id` names one
+  - `references[]` `{kind, id, committed_at, content}`: the exact source version. `committed_at` is when the source was
+    signed (documents, addenda) or asserted (diagnoses, allergies); for `diagnostic_result_evidence` it is the time the
+    result was observed and for `medication_administration` the time the administration fact occurred. Each kind is immutable, so `id` names one
     version. Kinds: `clinical_document`, `clinical_addendum`, `diagnosis_assertion`, `allergy_assertion`,
     `diagnostic_result_evidence` (coded identity only, never the findings), `medication_administration`
 - `missing_sections[]`

@@ -6,6 +6,7 @@ namespace Modules\ClinicalDocumentation\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\ClinicalDocumentation\Contracts\HospitalRegistrationPort;
 use Modules\ClinicalDocumentation\Models\AdministrationProjection;
 use Modules\ClinicalDocumentation\Models\AllergyAssertion;
 use Modules\ClinicalDocumentation\Models\ClinicalAddendum;
@@ -16,8 +17,11 @@ use Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence;
 
 /**
  * The exact source versions a summary section may cite. Each kind names a record that never changes once committed, so its
- * id is its version. A signed source belongs to the episode when it was written under the episode's handoff, or for a
- * service that is never an episode itself (an operating room) under the same registration.
+ * id is its version. A signed source belongs to the episode when it was written under the episode's handoff.
+ *
+ * A diagnostic result, a medication administration and the record of a service that is never an episode itself (an
+ * operating room) name only the Hospital Registration. They are citable only where that registration has this one care
+ * episode; with several, nothing says which they came from, so none of them is.
  */
 final class SummaryEvidence
 {
@@ -37,7 +41,7 @@ final class SummaryEvidence
                 && ($record->document_id === $summary->id || (($document = ClinicalDocument::query()->find($record->document_id)) !== null && $this->ofEpisode($document, $episode))),
             'allergy_assertion' => $this->samePatient($record->patient_id, $summary),
             'diagnostic_result_evidence', 'medication_administration' => $record->registration_id === $summary->registration_id
-                && $this->samePatient($record->patient_id, $summary),
+                && $this->samePatient($record->patient_id, $summary) && $this->onlyEpisode($episode),
             default => false,
         };
     }
@@ -137,7 +141,30 @@ final class SummaryEvidence
         }
         $handoff = ClinicalHandoff::query()->find($document->handoff_id);
 
-        return $handoff !== null && ($episode->includes($document) || ! in_array($handoff->source_owner, CodingEpisode::CARE_CONTEXTS, true));
+        if ($handoff === null) {
+            return false;
+        }
+
+        return in_array($handoff->source_owner, CodingEpisode::CARE_CONTEXTS, true) ? $episode->includes($document) : $this->onlyEpisode($episode);
+    }
+
+    /**
+     * Whether the registration has no care episode but this one: no handoff of another was accepted here, and the journey
+     * has not moved to another care context, which makes it an episode before its first handoff. An inpatient stay is one
+     * episode however many ward handoffs it has.
+     */
+    private function onlyEpisode(CodingEpisode $episode): bool
+    {
+        $owner = app(HospitalRegistrationPort::class)->describe($episode->registrationId)['current_owner'] ?? null;
+
+        return ($owner === null || $owner === $episode->careContext)
+            && ClinicalHandoff::query()->where('registration_id', $episode->registrationId)
+                ->whereIn('source_owner', CodingEpisode::CARE_CONTEXTS)->get()
+                ->every(fn (ClinicalHandoff $handoff): bool => CodingEpisode::from(
+                    $episode->registrationId,
+                    $handoff->source_owner,
+                    $handoff->source_owner === CodingEpisode::STAY_CONTEXT ? null : $handoff->source_reference_id,
+                )?->key() === $episode->key());
     }
 
     private function samePatient(string $patientId, ClinicalDocument $summary): bool

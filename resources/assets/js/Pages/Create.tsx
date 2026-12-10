@@ -80,7 +80,7 @@ const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
         </div>
         {Object.values(errors).map((error) => <p key={String(error)} className={"text-sm text-destructive"}>{String(error)}</p>)}
         <Button className={"w-full"} disabled={processing}>{t("create.create_private_draft")}</Button>
-        {resumeMedisTemplate && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} onClick={startSummary}>{t("summary.start")}</Button>}
+        {resumeMedisTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} disabled={processing} onClick={startSummary}>{t("summary.start")}</Button>}
     </form>;
 };
 

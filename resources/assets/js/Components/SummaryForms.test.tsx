@@ -49,6 +49,17 @@ describe("Resume Medis forms", () => {
         }, expect.anything());
     });
 
+    it("sends one signature while the first is still being processed", () => {
+        vi.mocked(router.post).mockImplementation(((_url: string, _data: unknown, options?: { onStart?: (visit: never) => void }) => options?.onStart?.(undefined as never)) as typeof router.post);
+        render(<SummaryDraft document={document} editor={editor} />);
+        const sign = screen.getByRole("button", { name: "summary.sign" }) as HTMLButtonElement;
+        fireEvent.click(sign);
+        fireEvent.click(sign);
+
+        expect(sign.disabled).toBe(true);
+        expect(router.post).toHaveBeenCalledTimes(1);
+    });
+
     it("signs an addendum restating only the sections that changed", () => {
         render(<SummaryCorrection documentId={"doc-1"} editor={editor} />);
         fireEvent.click(anamnesis().getByRole("checkbox"));

@@ -29,6 +29,9 @@ export const SummaryDraft = ({ document, editor }: {
     const [clinicalTime, setClinicalTime] = useState(() => localInput(document.encountered_at));
     const [unsaved, setUnsaved] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
+    // One request at a time: a second press must not sign twice.
+    const guard = { onStart: () => setProcessing(true), onFinish: () => setProcessing(false) };
 
     const change = (section: string, value: SummarySectionState) => {
         setValues((current) => ({ ...current, [section]: value }));
@@ -39,7 +42,7 @@ export const SummaryDraft = ({ document, editor }: {
         router.put(route("clinicaldocumentation.update", document.id), {
             payload: { ...document.payload, sections: values },
             encountered_at: new Date(clinicalTime).toISOString(),
-        }, { preserveScroll: true, onError: setErrors, onSuccess: () => { setErrors({}); setUnsaved(false); } });
+        }, { ...guard, preserveScroll: true, onError: setErrors, onSuccess: () => { setErrors({}); setUnsaved(false); } });
     };
 
     return <Card>
@@ -55,7 +58,7 @@ export const SummaryDraft = ({ document, editor }: {
                 </div>
                 <SummarySections sections={editor.sections} values={values} onChange={change} />
                 <Errors errors={errors} />
-                <Button id={"save_summary"} className={"w-full"}>{t("summary.save_draft")}</Button>
+                <Button id={"save_summary"} className={"w-full"} disabled={processing}>{t("summary.save_draft")}</Button>
                 {route().has("clinicaldocumentation.submit") && <>
                     <p className={"text-sm"}>{t("summary.attestation")}</p>
                     {unsaved && <p className={"text-xs text-muted-foreground"}>{t("summary.save_before_signing")}</p>}
@@ -64,8 +67,8 @@ export const SummaryDraft = ({ document, editor }: {
                         type={"button"}
                         variant={"destructive"}
                         className={"w-full"}
-                        disabled={unsaved}
-                        onClick={() => router.post(route("clinicaldocumentation.submit", document.id), {}, { onError: setErrors })}
+                        disabled={unsaved || processing}
+                        onClick={() => router.post(route("clinicaldocumentation.submit", document.id), {}, { ...guard, onError: setErrors })}
                     >
                         <FileLock2 className={"mr-1 size-4"} />{t("summary.sign")}</Button>
                 </>}
@@ -81,6 +84,7 @@ export const SummaryCorrection = ({ documentId, editor }: { documentId: string; 
     const [changed, setChanged] = useState<string[]>([]);
     const [reason, setReason] = useState("");
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -88,7 +92,13 @@ export const SummaryCorrection = ({ documentId, editor }: { documentId: string; 
             reason,
             payload: { sections: Object.fromEntries(changed.map((section) => [section, values[section]])) },
             encountered_at: new Date().toISOString(),
-        }, { preserveScroll: true, onError: setErrors, onSuccess: () => { setErrors({}); setChanged([]); setReason(""); } });
+        }, {
+            preserveScroll: true,
+            onStart: () => setProcessing(true),
+            onFinish: () => setProcessing(false),
+            onError: setErrors,
+            onSuccess: () => { setErrors({}); setChanged([]); setReason(""); },
+        });
     };
 
     return <Card className={"mt-4"}>
@@ -112,7 +122,7 @@ export const SummaryCorrection = ({ documentId, editor }: { documentId: string; 
                 </div>
                 <p className={"text-sm"}>{t("summary.attestation")}</p>
                 <Errors errors={errors} />
-                <Button id={"sign_correction"} className={"w-full"} disabled={changed.length === 0}>{t("summary.sign_addendum")}</Button>
+                <Button id={"sign_correction"} className={"w-full"} disabled={processing || changed.length === 0}>{t("summary.sign_addendum")}</Button>
             </form>
         </CardContent>
     </Card>;

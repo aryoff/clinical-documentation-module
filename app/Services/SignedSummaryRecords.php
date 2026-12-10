@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ClinicalDocumentation\Services;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\ClinicalDocumentation\Contracts\ClinicalAuthoritySnapshotPort;
@@ -125,13 +126,18 @@ final class SignedSummaryRecords
     /** @param array<string, mixed> $attribution */
     private function record(ClinicalDocument $document, array $attribution, ClinicalDocument|ClinicalAddendum $signed): void
     {
-        SignedSummaryVersion::create($attribution + [
-            'document_id' => $document->id,
-            'signed_by' => $signed->signed_by,
-            'signed_by_name' => $signed->signed_by_name,
-            'signed_at' => $signed->signed_at,
-            'clinical_authority_snapshot' => $this->authorities->snapshotFor((string) $signed->signed_by, self::SIGN_ABILITY),
-        ]);
+        try {
+            SignedSummaryVersion::create($attribution + [
+                'document_id' => $document->id,
+                'signed_by' => $signed->signed_by,
+                'signed_by_name' => $signed->signed_by_name,
+                'signed_at' => $signed->signed_at,
+                'clinical_authority_snapshot' => $this->authorities->snapshotFor((string) $signed->signed_by, self::SIGN_ABILITY),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Another signature took the episode (or the version) between the check and this write.
+            throw $this->refusal('summary_already_signed');
+        }
     }
 
     /** @param array<mixed> $sections */

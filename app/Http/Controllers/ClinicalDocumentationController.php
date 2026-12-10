@@ -12,6 +12,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
@@ -204,7 +205,7 @@ class ClinicalDocumentationController extends Controller
         return Inertia::render("ClinicalDocumentation::Create", [
             "handoffId" => $request->query("handoff_id"),
             // Only an outpatient visit's handoff offers its Resume Medis.
-            "resumeMedisTemplate" => ClinicalHandoff::query()
+            "resumeMedisTemplate" => Str::isUuid($request->query("handoff_id")) && ClinicalHandoff::query()
                 ->whereKey($request->query("handoff_id"))
                 ->where("recipient_id", (string) $request->user()->id)
                 ->where("source_owner", "outpatient")

@@ -117,6 +117,9 @@ clinical-documentation-module#18. This module decides who may launch an external
 - **Capability** `clinicaldocumentation.signed-summary` (`SignedSummaryContract`), spec in `contracts/clinicaldocumentation.signed-summary/v1/contract.md`. Outpatient only; a later care setting adds its template to `SummaryProfile::TEMPLATES`, with the same section vocabulary.
 - The summary is a Clinical Document (`outpatient-resume-medis`) whose `payload.sections` cite exact source versions. Signing it, or an addendum to it, records a version in `cd_signed_summary_versions` (insert-only, attribution only, never refiled). An addendum restates only the sections it changes. One summary per episode.
 - Missing evidence never blocks a signature: it holds the export. Evidence of another episode, uncommitted, or of the wrong kind does block it.
+- **Episode rule**: results, medication administrations and non-episode service notes (operating room) name only the registration, so they are citable only when the registration has a single care episode (no other care context's handoff accepted, and the registration's `current_owner`, where known, is this context). Never relax this to registration + patient.
+- `cd_signed_summary_versions` follows `cd_coding_abstracts`: model guards refuse update and delete, `created_at`/`updated_at` are database defaults, `$timestamps` is false.
+- **Identity exception**: the export emits the frozen `patient_id` and does not resolve it through `ClinicalPatientIdentity`, as diagnosis replay does with `recorded_patient_id`.
 - `SummaryEvidence` decides what may be cited; results it cites are protected from retention destruction.
 - **Permission coverage exception**: `clinicaldocumentation.summary.export` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/SignedSummaryContractTest.php`.
 
