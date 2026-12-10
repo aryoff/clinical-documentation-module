@@ -1,6 +1,6 @@
 # Capability contract: `clinicaldocumentation.diagnosis-replay` v1
 
-**Owner:** ClinicalDocumentation · **Interaction Mode:** `sync` · **Version:** 1.0.0
+**Owner:** ClinicalDocumentation · **Interaction mode:** `sync` · **Version:** 1.0.0
 
 One committed Diagnosis Assertion, replayed with the attribution it was committed under, for a regulatory reporting consumer.
 Binding: `Modules\ClinicalDocumentation\Contracts\DiagnosisReplayContract`. Scalars and arrays only.
@@ -8,6 +8,10 @@ Binding: `Modules\ClinicalDocumentation\Contracts\DiagnosisReplayContract`. Scal
 It is the exact-replay successor of the diagnosis capabilities, not a replacement: `clinicaldocumentation.diagnosis-assertion-fact`
 and `clinicaldocumentation.diagnosis-fact-republication` v1 are unchanged, and republication keeps carrying the **current canonical**
 patient for morbidity callers. A reporting consumer must not rebuild a fact from republication: its attribution moves.
+
+Assertions committed before the original patient was stored are `held` `attribution_unavailable` until the owner's operator runs
+`php artisan clinicaldocumentation:backfill-diagnosis-attribution` after migrating. The command writes the insert-only assertion
+table deliberately, fills only empty values and leaves an unprovable identity unknown.
 
 ## `replayDiagnosis(array $query): array`
 

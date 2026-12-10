@@ -1032,13 +1032,6 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
     }
 
     /**
-     * Validate that every cited evidence id exists and belongs to this patient.
-     * Citing another patient's result would be a safety defect, not a typo.
-     *
-     * @param  array<string, mixed>  $command
-     * @return list<string>
-     */
-    /**
      * @param  array<string, mixed>  $command
      * @return array{0: string|null, 1: int|null} the stated clinical role and rank; a rank only ranks a role
      */
@@ -1058,6 +1051,13 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         return [$role, $rank === null ? null : (int) $rank];
     }
 
+    /**
+     * Validate that every cited evidence id exists and belongs to this patient.
+     * Citing another patient's result would be a safety defect, not a typo.
+     *
+     * @param  array<string, mixed>  $command
+     * @return list<string>
+     */
     private function citedEvidenceIds(array $command, string $patientId): array
     {
         $ids = $command["evidence_ids"] ?? [];

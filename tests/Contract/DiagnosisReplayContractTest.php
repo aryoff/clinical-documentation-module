@@ -247,20 +247,22 @@ class DiagnosisReplayContractTest extends TestCase
         $this->assertDatabaseHas('cd_clinical_audit_events', ['action' => 'diagnosis_replay_refused', 'actor_id' => $this->clinician->id]);
     }
 
-    public function test_the_migration_recovers_original_attribution_for_assertions_already_reconciled(): void
+    public function test_the_backfill_command_recovers_original_attribution_for_assertions_committed_before_it_was_stored(): void
     {
         $document = $this->signedDocument();
         $audited = $this->diagnose($document, 'J06.9', 'Upper respiratory infection', 'initial');
         $unaudited = $this->diagnose($document, 'E11.9', 'Diabetes', 'supplement');
         $this->reconcile($this->patientId, $canonical = (string) Str::uuid());
         $untouched = $this->diagnose($document, 'I10', 'Hypertension', 'supplement');
-        $migration = require base_path('Modules/ClinicalDocumentation/database/migrations/2026_12_10_000100_add_cd_diagnosis_replay_attribution.php');
         DB::table('cd_clinical_audit_events')->where('action', 'diagnosis_asserted')->get()
             ->reject(fn ($event): bool => json_decode($event->metadata, true)['assertion_id'] === $audited)
             ->each(fn ($event) => DB::table('cd_clinical_audit_events')->where('id', $event->id)->delete());
 
-        $migration->down();
-        $migration->up();
+        DB::table('cd_diagnosis_assertions')->update(['recorded_patient_id' => null]);
+        $this->assertSame('attribution_unavailable', $this->replay($audited)['reason']);
+
+        $this->artisan('clinicaldocumentation:backfill-diagnosis-attribution')->assertSuccessful();
+        $this->artisan('clinicaldocumentation:backfill-diagnosis-attribution')->assertSuccessful();
 
         $this->assertSame($this->patientId, $this->replay($audited)['assertion']['patient_id']);
         // Nothing records what these were filed under, and the identity they carry has absorbed another: unknown, not guessed.

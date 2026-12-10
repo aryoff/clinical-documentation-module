@@ -108,6 +108,7 @@ clinical-documentation-module#18. This module decides who may launch an external
 
 - **Capability** `clinicaldocumentation.diagnosis-replay` (`DiagnosisReplayContract`), spec in `contracts/clinicaldocumentation.diagnosis-replay/v1/contract.md`. Exact replay for regulatory reporting; `diagnosis-fact-republication` stays current-canonical for morbidity and the two must not be merged.
 - `cd_diagnosis_assertions.recorded_patient_id` is the identity at commit. `reassignPatient()` refiles `patient_id` only; never refile `recorded_patient_id`.
+- **Upgrade step**: after migrating, run `php artisan clinicaldocumentation:backfill-diagnosis-attribution` once. It is not a migration because it rewrites rows, and it writes the insert-only `cd_diagnosis_assertions` table deliberately (only where `recorded_patient_id` is empty). Until it runs, replay of earlier assertions is held `attribution_unavailable`.
 - `clinical_role`/`clinical_rank` are what the clinician stated. Never derive them from `assertion_type`, revision or order.
 - **Permission coverage exception**: `clinicaldocumentation.diagnosis.replay` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/DiagnosisReplayContractTest.php`.
 
