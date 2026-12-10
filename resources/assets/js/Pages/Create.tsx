@@ -53,13 +53,15 @@ const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
     };
 
     // The Resume Medis starts empty; its sections are completed in the editor, not as JSON.
+    const [starting, setStarting] = useState(false);
+    const [startErrors, setStartErrors] = useState<Record<string, string>>({});
     const startSummary = () => router.post(route("clinicaldocumentation.store"), {
         handoff_id: handoffId,
         template: resumeMedisTemplate ?? "",
         template_version: "1.0.0",
         encountered_at: new Date().toISOString(),
         payload: { sections: {} },
-    });
+    }, { onStart: () => setStarting(true), onFinish: () => setStarting(false), onError: setStartErrors });
 
     return <form className={"space-y-4 p-5"} onSubmit={submit}>
         <div>
@@ -78,9 +80,9 @@ const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
             <Label htmlFor={"payload"}>{t("shared.clinical_payload")}</Label>
             <Textarea id={"payload"} className={"min-h-64 font-mono text-xs"} value={payload} onChange={(event) => setPayload(event.target.value)} />
         </div>
-        {Object.values(errors).map((error) => <p key={String(error)} className={"text-sm text-destructive"}>{String(error)}</p>)}
+        {Object.values({ ...errors, ...startErrors }).map((error) => <p key={String(error)} className={"text-sm text-destructive"}>{String(error)}</p>)}
         <Button className={"w-full"} disabled={processing}>{t("create.create_private_draft")}</Button>
-        {resumeMedisTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} disabled={processing} onClick={startSummary}>{t("summary.start")}</Button>}
+        {resumeMedisTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} disabled={processing || starting} onClick={startSummary}>{t("summary.start")}</Button>}
     </form>;
 };
 

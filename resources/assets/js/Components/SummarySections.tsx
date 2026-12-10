@@ -11,6 +11,8 @@ export type SummaryEditorSection = SummarySectionState & {
     section: string;
     required: boolean;
     options: (SummaryReference & { label: string; committed_at: string | null })[];
+    stale: SummaryReference[];
+    withheld: boolean;
 };
 export type SummaryEditorProps = { sections: SummaryEditorSection[] };
 export type SummarySectionValues = Record<string, SummarySectionState>;
@@ -31,7 +33,7 @@ export const SummarySections = ({
     const { t } = useModuleT();
 
     return <div className={"space-y-6"}>
-        {sections.map(({ section, required, options }) => {
+        {sections.map(({ section, required, options, stale, withheld }) => {
             const value = values[section];
             const applicable = value.applicability === "applicable";
             const cited = (reference: SummaryReference) => value.references.some(({ id }) => id === reference.id);
@@ -50,7 +52,16 @@ export const SummarySections = ({
                     <option value={"inapplicable"}>{t("summary.inapplicable")}</option>
                 </select>}
                 {applicable && <>
-                    {options.length === 0 && <p className={"text-sm text-muted-foreground"}>{t("summary.nothing_to_cite")}</p>}
+                    {withheld ? <p className={"text-sm text-muted-foreground"}>{t("summary.withheld")}</p> : options.length === 0 && <p className={"text-sm text-muted-foreground"}>{t("summary.nothing_to_cite")}</p>}
+                    {/* A reference that stopped being citable would block the signature, so it stays visible until removed. */}
+                    {stale.filter(cited).map((reference) => <Label key={reference.id} className={"flex items-center gap-2 font-normal text-destructive"}>
+                        <Checkbox
+                            id={joinParts("_", section, reference.id)}
+                            checked
+                            onCheckedChange={() => onChange(section, { ...value, references: value.references.filter(({ id }) => id !== reference.id) })}
+                        />
+                        {joinParts(" · ", t(`summary.kind.${reference.kind}`), t("summary.stale"))}
+                    </Label>)}
                     {options.map((option) => <Label key={option.id} className={"flex items-center gap-2 font-normal"}>
                         <Checkbox
                             id={joinParts("_", section, option.id)}

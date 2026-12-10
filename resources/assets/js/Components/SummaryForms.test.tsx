@@ -11,8 +11,9 @@ const editor = {
         {
             section: "anamnesis", required: true, applicability: "applicable", references: [], note: null,
             options: [{ kind: "clinical_document", id: "soap-1", label: "soap", committed_at: null }],
+            stale: [], withheld: false,
         },
-        { section: "procedures", required: false, applicability: "applicable", references: [], note: null, options: [] },
+        { section: "procedures", required: false, applicability: "applicable", references: [], note: null, options: [], stale: [], withheld: false },
     ],
 };
 const document = { id: "doc-1", payload: { sections: {} }, encountered_at: "2026-03-05T10:00:00+00:00" };
@@ -58,6 +59,20 @@ describe("Resume Medis forms", () => {
 
         expect(sign.disabled).toBe(true);
         expect(router.post).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a reference that can no longer be cited, says why, and lets the author remove it", () => {
+        const stale = { kind: "diagnostic_result_evidence", id: "result-1" };
+        render(<SummaryDraft document={document} editor={{ sections: [{ ...editor.sections[1], references: [stale], stale: [stale], withheld: true }, editor.sections[0]] }} />);
+        expect(procedures().getByText("summary.withheld")).toBeTruthy();
+        expect(procedures().getByText("summary.kind.diagnostic_result_evidence · summary.stale")).toBeTruthy();
+
+        fireEvent.click(procedures().getByRole("checkbox"));
+        expect(procedures().queryByRole("checkbox")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "summary.save_draft" }));
+        expect(router.put).toHaveBeenCalledWith("clinicaldocumentation.update", expect.objectContaining({
+            payload: { sections: expect.objectContaining({ procedures: { applicability: "applicable", references: [], note: null } }) },
+        }), expect.anything());
     });
 
     it("signs an addendum restating only the sections that changed", () => {

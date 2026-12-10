@@ -263,7 +263,7 @@ class ClinicalDocumentationController extends Controller
             "document" => $document,
             // Correcting a summary's sections is the author's addendum; others read the document.
             "summaryEditor" => $isAuthor && $document["status"] === "signed"
-                ? $this->summaries->editor(ClinicalDocument::query()->findOrFail($id))
+                ? $this->summaries->editor(ClinicalDocument::query()->findOrFail($id), $request->user())
                 : null,
             "careHistoryHref" => $this->careHistoryHref($request, (string) $document["handoff_id"]),
             "immutabilityNotice" => $request
@@ -297,7 +297,7 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Edit", [
             "document" => $document,
-            "summaryEditor" => $this->summaries->editor($document),
+            "summaryEditor" => $this->summaries->editor($document, $request->user()),
             "careHistoryHref" => $this->careHistoryHref($request, $document->handoff_id),
             "presentedExternalEvidence" => $this->externalEvidence->unreviewedForDocument(
                 $document,

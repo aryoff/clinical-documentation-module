@@ -63,5 +63,6 @@ return [
     'summary_sections_invalid' => 'The summary sections are not in the expected form.',
     'summary_section_applicability' => 'A required section cannot be marked inapplicable, and an inapplicable section cannot cite evidence.',
     'summary_reference_refused' => 'Every section reference must be signed or recorded evidence of this episode, of a kind the section accepts.',
+    'summary_version_conflict' => 'Another addendum was signed at the same time. Reload the summary and sign again.',
     'summary_already_signed' => 'This episode already has a signed Resume Medis. Record an addendum instead.',
 ];

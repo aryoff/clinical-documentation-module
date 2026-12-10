@@ -351,5 +351,8 @@
     "summary.kind.medication_administration": "Medication given",
     "audit.action_label.signed_summaries_listed": "Signed summaries listed",
     "audit.action_label.signed_summary_exported": "Signed summary exported",
-    "audit.action_label.signed_summary_export_refused": "Signed summary export refused"
+    "audit.action_label.signed_summary_export_refused": "Signed summary export refused",
+    "summary.stale": "No longer citable, untick to remove",
+    "summary.withheld": "Results, doses and operating theatre records of this registration cannot be cited here because it has more than one care episode. Cite a signed note of this visit instead.",
+    "audit.action_label.summary_sources_read": "Summary sources read"
 }

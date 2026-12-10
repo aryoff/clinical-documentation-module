@@ -337,6 +337,34 @@ class SignedSummaryContractTest extends TestCase
         }
     }
 
+    public function test_a_reference_that_stops_being_citable_is_listed_for_removal_without_its_content(): void
+    {
+        [$result, $dose] = $this->resultAndDose();
+        $reference = $this->ref('diagnostic_result_evidence', $result);
+        $summary = $this->draft(['supporting_examinations' => ['references' => [$reference]]]);
+        $this->assertSame([[], false], $this->supporting($summary));
+
+        // A second episode arrives after the draft cited the result.
+        $this->handoff('inpatient', (string) Str::uuid());
+
+        $this->assertSame([[$reference], true], $this->supporting($summary));
+        $this->sign($summary)->assertSessionHasErrors('payload');
+        $this->actingAs($this->clinician)->put(route('clinicaldocumentation.update', $summary), ['payload' => ['sections' => ['supporting_examinations' => ['references' => []]]]])
+            ->assertSessionHasNoErrors();
+        $this->sign($summary)->assertSessionHasNoErrors();
+    }
+
+    public function test_listing_the_citable_sources_is_an_audited_read(): void
+    {
+        $summary = $this->draft([]);
+
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $summary))->assertOk();
+
+        $this->assertDatabaseHas('cd_clinical_audit_events', [
+            'action' => 'summary_sources_read', 'actor_id' => $this->clinician->id, 'document_id' => $summary, 'patient_id' => $this->patientId,
+        ]);
+    }
+
     public function test_a_journey_transferred_to_another_care_context_has_more_than_one_episode_before_its_next_handoff(): void
     {
         [$result] = $this->resultAndDose();
@@ -376,6 +404,17 @@ class SignedSummaryContractTest extends TestCase
     {
         $this->actingAs($this->clinician)->get(route('clinicaldocumentation.create', ['handoff_id' => 'not-an-id']))
             ->assertOk()->assertInertia(fn ($page) => $page->where('resumeMedisTemplate', null));
+    }
+
+    /** @return array{0: list<array<string, string>>, 1: bool} the stale references of supporting examinations, and whether facts are withheld */
+    private function supporting(string $summary): array
+    {
+        $section = [];
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $summary))->assertInertia(function ($page) use (&$section): void {
+            $section = collect($page->toArray()['props']['summaryEditor']['sections'])->firstWhere('section', 'supporting_examinations');
+        });
+
+        return [$section['stale'], $section['withheld']];
     }
 
     /** @return array{0: string, 1: string} a diagnostic result and a medication dose recorded under the registration */

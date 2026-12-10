@@ -19,7 +19,9 @@ reconciliation, a later addendum or destruction of a cited result's content. An 
 
 A signed source written under the episode's own handoff. Diagnostic results, medication administrations and the notes of a
 service that is never an episode itself (an operating room) name only the Hospital Registration: they can be cited only
-while the registration has a single care episode. With several, they are refused rather than attributed by guess.
+while the registration has a single care episode. With several, they are refused rather than attributed by guess, so a
+section held for missing evidence can then be supplied only by a signed note of the episode (or, for diagnoses and
+allergies, an assertion).
 
 ## Queries
 

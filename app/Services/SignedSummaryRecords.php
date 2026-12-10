@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\ClinicalDocumentation\Services;
 
+use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\ClinicalDocumentation\Contracts\ClinicalAuthoritySnapshotPort;
 use Modules\ClinicalDocumentation\Models\ClinicalAddendum;
+use Modules\ClinicalDocumentation\Models\ClinicalAuditEvent;
 use Modules\ClinicalDocumentation\Models\ClinicalDocument;
 use Modules\ClinicalDocumentation\Models\ClinicalHandoff;
 use Modules\ClinicalDocumentation\Models\SignedSummaryVersion;
@@ -31,11 +33,13 @@ final class SignedSummaryRecords
     ) {}
 
     /**
-     * What the section editor of this summary shows: every section as it stands and what it may cite.
+     * What the section editor of this summary shows: every section as it stands and what it may cite. A reference it holds
+     * that may no longer be cited is listed as `stale`, by identity only, so the author can remove it; `withheld` says that
+     * recorded facts of the section cannot be attributed to this episode. Listing the sources reads the record: audited.
      *
      * @return array{sections: list<array<string, mixed>>}|null null when this is not a summary of its care setting
      */
-    public function editor(ClinicalDocument $document): ?array
+    public function editor(ClinicalDocument $document, User $reader): ?array
     {
         $episode = $this->episodeOf($document);
         if ($episode === null) {
@@ -45,15 +49,34 @@ final class SignedSummaryRecords
         $order = SignedSummaryVersion::query()->where('document_id', $document->id)->orderBy('version')->pluck('addendum_id')->filter()->flip();
         $addenda = ClinicalAddendum::query()->whereKey($order->keys())->get()->sortBy(fn (ClinicalAddendum $addendum): int => $order[$addendum->id])->values();
         $candidates = $this->evidence->candidates($document, $episode);
+        $withheld = $this->evidence->withheldKinds($document, $episode);
 
         $sections = [];
         foreach (SummaryProfile::sections($document, $addenda) as $key => $section) {
+            $options = array_values(array_filter($candidates, fn (array $candidate): bool => in_array($candidate['kind'], SummaryProfile::SECTIONS[$key], true)));
+            $citable = array_map(fn (array $option): string => $option['kind'].':'.$option['id'], $options);
             $sections[] = [
                 'section' => $key,
                 'required' => in_array($key, SummaryProfile::REQUIRED, true),
-                'options' => array_values(array_filter($candidates, fn (array $candidate): bool => in_array($candidate['kind'], SummaryProfile::SECTIONS[$key], true))),
+                'options' => $options,
+                'stale' => array_values(array_filter($section['references'], fn (mixed $reference): bool => is_array($reference)
+                    && is_string($reference['kind'] ?? null) && is_string($reference['id'] ?? null)
+                    && ! in_array($reference['kind'].':'.$reference['id'], $citable, true))),
+                'withheld' => array_intersect($withheld, SummaryProfile::SECTIONS[$key]) !== [],
             ] + $section;
         }
+        ClinicalAuditEvent::create([
+            'patient_id' => $document->patient_id,
+            'document_id' => $document->id,
+            'subject_type' => 'clinical_document',
+            'subject_id' => $document->id,
+            'action' => 'summary_sources_read',
+            'actor_id' => $reader->id,
+            'causer_id' => $reader->id,
+            'actor_name' => $reader->name,
+            'reason' => 'summary-authoring',
+            'occurred_at' => now(),
+        ]);
 
         return ['sections' => $sections];
     }
@@ -136,7 +159,7 @@ final class SignedSummaryRecords
             ]);
         } catch (UniqueConstraintViolationException) {
             // Another signature took the episode (or the version) between the check and this write.
-            throw $this->refusal('summary_already_signed');
+            throw $this->refusal($attribution['version'] === 1 ? 'summary_already_signed' : 'summary_version_conflict');
         }
     }
 

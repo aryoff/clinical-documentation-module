@@ -91,6 +91,32 @@ final class SummaryEvidence
         return $candidates;
     }
 
+    /**
+     * The kinds this episode has recorded facts of that cannot be cited, because the registration has more than one care
+     * episode and nothing says which of them they came from.
+     *
+     * @return list<string>
+     */
+    public function withheldKinds(ClinicalDocument $summary, CodingEpisode $episode): array
+    {
+        if ($this->onlyEpisode($episode)) {
+            return [];
+        }
+        $patients = $this->identity->resolve($summary->patient_id)['source_patient_ids'];
+        $theatre = ClinicalDocument::query()->where('registration_id', $summary->registration_id)->where('status', 'signed')
+            ->whereIn('handoff_id', ClinicalHandoff::query()->where('registration_id', $summary->registration_id)
+                ->whereNotIn('source_owner', CodingEpisode::CARE_CONTEXTS)->pluck('id'))
+            ->pluck('id');
+        $held = [
+            'clinical_document' => $theatre->isNotEmpty(),
+            'clinical_addendum' => ClinicalAddendum::query()->whereIn('document_id', $theatre)->whereNotNull('signed_at')->exists(),
+            'diagnostic_result_evidence' => DiagnosticResultEvidence::query()->where('registration_id', $summary->registration_id)->whereIn('patient_id', $patients)->exists(),
+            'medication_administration' => AdministrationProjection::query()->where('registration_id', $summary->registration_id)->whereIn('patient_id', $patients)->exists(),
+        ];
+
+        return array_keys(array_filter($held));
+    }
+
     /** @return array{committed_at: ?string, content: array<string, mixed>}|null null when the source is no longer held */
     public function describe(string $kind, string $id): ?array
     {

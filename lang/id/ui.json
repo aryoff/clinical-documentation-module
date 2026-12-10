@@ -351,5 +351,8 @@
     "summary.kind.medication_administration": "Obat yang diberikan",
     "audit.action_label.signed_summaries_listed": "Daftar resume bertanda tangan dibaca",
     "audit.action_label.signed_summary_exported": "Resume bertanda tangan diekspor",
-    "audit.action_label.signed_summary_export_refused": "Ekspor resume bertanda tangan ditolak"
+    "audit.action_label.signed_summary_export_refused": "Ekspor resume bertanda tangan ditolak",
+    "summary.stale": "Tidak dapat dirujuk lagi, hapus centang untuk membuangnya",
+    "summary.withheld": "Hasil, dosis obat, dan catatan kamar operasi pada registrasi ini tidak dapat dirujuk di sini karena registrasi memiliki lebih dari satu episode pelayanan. Rujuk catatan bertanda tangan dari kunjungan ini.",
+    "audit.action_label.summary_sources_read": "Sumber resume dibaca"
 }

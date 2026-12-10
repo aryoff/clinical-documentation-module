@@ -120,6 +120,7 @@ clinical-documentation-module#18. This module decides who may launch an external
 - **Episode rule**: results, medication administrations and non-episode service notes (operating room) name only the registration, so they are citable only when the registration has a single care episode (no other care context's handoff accepted, and the registration's `current_owner`, where known, is this context). Never relax this to registration + patient.
 - `cd_signed_summary_versions` follows `cd_coding_abstracts`: model guards refuse update and delete, `created_at`/`updated_at` are database defaults, `$timestamps` is false.
 - **Identity exception**: the export emits the frozen `patient_id` and does not resolve it through `ClinicalPatientIdentity`, as diagnosis replay does with `recorded_patient_id`.
+- Opening the section editor reads sources across the record and is audited (`summary_sources_read`). A held reference that stopped being citable is listed as `stale` (identity only, never content) so the author can remove it.
 - `SummaryEvidence` decides what may be cited; results it cites are protected from retention destruction.
 - **Permission coverage exception**: `clinicaldocumentation.summary.export` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/SignedSummaryContractTest.php`.
 
