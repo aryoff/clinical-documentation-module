@@ -94,6 +94,9 @@ A public reference between signed clinical reasoning and an EPrescription-owned 
 **Clinical Evidence Reference**:
 An optional public reference from a Billable Service Fact, prescription, or ancillary request to its supporting signed Clinical Document. It proves rationale without making this context the source of that financial, prescription, order, or result fact.
 
+**Resume Medis**:
+The signed summary of one care episode, a Clinical Document whose typed sections cite the exact source versions behind them. A section is either inapplicable or applicable; an applicable section with nothing cited is missing evidence, which holds reporting and never blocks care. Version 1 is the signed document and each signed addendum is the next version.
+
 **Inpatient Discharge Summary**:
 The Clinical Document authored against the `inpatient-discharge-summary` template when a ward sends a patient home. It is a Clinical Document like any other — signed once, corrected only by addendum — and what makes it a discharge summary is the template it is bound to and the required elements that template names.
 

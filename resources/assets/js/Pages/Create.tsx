@@ -1,4 +1,4 @@
-import { Head, useForm } from "@inertiajs/react";
+import { Head, router, useForm } from "@inertiajs/react";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { FilePenLine } from "lucide-react";
 import { type ActionBarHandle } from "@/Components/ActionBar";
@@ -12,7 +12,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayo
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
 
-type CreateProps = { handoffId: string };
+type CreateProps = { handoffId: string; resumeMedisTemplate?: string | null };
 type ClinicalDocumentForm = {
     handoff_id: string;
     template: string;
@@ -21,7 +21,7 @@ type ClinicalDocumentForm = {
     payload: Record<string, any>;
 };
 
-const CreateActionBar = ({ handoffId }: CreateProps) => {
+const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
   const { t } = useModuleT();
     const { data, post, processing, setData, transform, errors } = useForm<ClinicalDocumentForm>({
         handoff_id: handoffId,
@@ -52,6 +52,15 @@ const CreateActionBar = ({ handoffId }: CreateProps) => {
         post(route("clinicaldocumentation.store"));
     };
 
+    // The Resume Medis starts empty; its sections are completed in the editor, not as JSON.
+    const startSummary = () => router.post(route("clinicaldocumentation.store"), {
+        handoff_id: handoffId,
+        template: resumeMedisTemplate ?? "",
+        template_version: "1.0.0",
+        encountered_at: new Date().toISOString(),
+        payload: { sections: {} },
+    });
+
     return <form className={"space-y-4 p-5"} onSubmit={submit}>
         <div>
             <p className={"text-xs font-semibold tracking-wider text-muted-foreground uppercase"}>{t("shared.private_draft")}</p>
@@ -71,21 +80,22 @@ const CreateActionBar = ({ handoffId }: CreateProps) => {
         </div>
         {Object.values(errors).map((error) => <p key={String(error)} className={"text-sm text-destructive"}>{String(error)}</p>)}
         <Button className={"w-full"} disabled={processing}>{t("create.create_private_draft")}</Button>
+        {resumeMedisTemplate && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} onClick={startSummary}>{t("summary.start")}</Button>}
     </form>;
 };
 
 const CreateLayout = ({
   page,
   handoffId,
-}: {
+  resumeMedisTemplate,
+}: CreateProps & {
   page: ReactNode;
-  handoffId: string;
 }) => {
     const panel = useRef<ActionBarHandle>(null);
 
     return <AuthenticatedLayout header={(t) => t("create.new_clinical_document")}>
         <ExpandActionBarWhenReady panel={panel} />
-        <Content actionBar={<CreateActionBar handoffId={handoffId} />} actionBarRef={panel}>{page}</Content>
+        <Content actionBar={<CreateActionBar handoffId={handoffId} resumeMedisTemplate={resumeMedisTemplate} />} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
@@ -108,7 +118,7 @@ const Create = ({ handoffId }: CreateProps) => {
 Create.layout = (page: ReactNode) => {
     const props = ((page as { props?: CreateProps }).props ?? page) as CreateProps;
 
-    return <CreateLayout page={page} handoffId={props.handoffId} />;
+    return <CreateLayout page={page} handoffId={props.handoffId} resumeMedisTemplate={props.resumeMedisTemplate} />;
 };
 
 export default Create;

@@ -11,11 +11,13 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayo
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
 import { joinParts } from "../Support/ids";
+import { SummaryDraft } from "../Components/SummaryForms";
+import type { SummaryEditorProps } from "../Components/SummarySections";
 
 type Document = { id: string; payload: Record<string, unknown>; encountered_at: string };
 type PresentedExternalEvidence = { id: string; claim: string; staged_by_name: string; staged_at: string; original_filename: string | null; file_url: string; can_open_file: boolean };
 type ReviewedExternalEvidence = PresentedExternalEvidence & { incorporated: boolean };
-type EditProps = { careHistoryHref?: string | null; document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
+type EditProps = { summaryEditor?: SummaryEditorProps | null; careHistoryHref?: string | null; document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
 type ClinicalDocumentForm = { payload: Record<string, any>; encountered_at: string };
 
 const EditActionBar = ({ document }: { document: Document }) => {
@@ -73,19 +75,22 @@ const EditActionBar = ({ document }: { document: Document }) => {
 const EditLayout = ({
   page,
   document,
+  isSummary,
 }: {
   page: ReactNode;
   document: Document;
+  isSummary: boolean;
 }) => {
     const panel = useRef<ActionBarHandle>(null);
 
     return <AuthenticatedLayout header={(t) => t("edit.edit_clinical_draft")}>
-        <ExpandActionBarWhenReady panel={panel} />
-        <Content actionBar={<EditActionBar document={document} />} actionBarRef={panel}>{page}</Content>
+        {!isSummary && <ExpandActionBarWhenReady panel={panel} />}
+        {/* A Resume Medis is edited section by section on the page, never as JSON. */}
+        <Content actionBar={isSummary ? undefined : <EditActionBar document={document} />} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
-const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated, careHistoryHref }: EditProps) => {
+const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated, careHistoryHref, summaryEditor }: EditProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("edit.edit_clinical_draft")} />
@@ -99,6 +104,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, p
     {(presentedExternalEvidenceIncorporated || reviewedExternalEvidence.some((evidence) => evidence.incorporated)) && <p className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-incorporated"}>{t("edit.incorporation_decision_recorded_add")}</p>}
     {clinicalDocumentDraftUpdated && <p className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"clinical-draft-updated"}>{t("edit.draft_saved")}</p>}
     <div className={"space-y-6"}>
+        {summaryEditor && <SummaryDraft document={document} editor={summaryEditor} />}
         <Card>
             <CardHeader>
                 <FilePenLine className={"size-5 text-primary"} />
@@ -129,7 +135,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, p
 Edit.layout = (page: ReactNode) => {
     const props = ((page as { props?: EditProps }).props ?? page) as EditProps;
 
-    return <EditLayout page={page} document={props.document} />;
+    return <EditLayout page={page} document={props.document} isSummary={Boolean(props.summaryEditor)} />;
 };
 
 export default Edit;

@@ -42,6 +42,51 @@ final class SummaryEvidence
         };
     }
 
+    /**
+     * Everything the author could cite in this summary, with the facts to recognise each by.
+     *
+     * @return list<array{kind: string, id: string, label: string, committed_at: ?string}>
+     */
+    public function candidates(ClinicalDocument $summary, CodingEpisode $episode): array
+    {
+        $documents = ClinicalDocument::query()->where('registration_id', $summary->registration_id)->where('status', 'signed')->orderBy('signed_at')->get();
+        $patients = $this->identity->resolve($summary->patient_id)['source_patient_ids'];
+        $ids = [
+            'clinical_document' => $documents->modelKeys(),
+            'clinical_addendum' => ClinicalAddendum::query()->whereIn('document_id', $documents->modelKeys())->whereNotNull('signed_at')->orderBy('signed_at')->pluck('id')->all(),
+            'diagnosis_assertion' => DiagnosisAssertion::query()->where('registration_id', $summary->registration_id)->orderBy('asserted_at')->pluck('id')->all(),
+            'allergy_assertion' => AllergyAssertion::query()->whereIn('patient_id', $patients)->orderBy('asserted_at')->pluck('id')->all(),
+            'diagnostic_result_evidence' => DiagnosticResultEvidence::query()->where('registration_id', $summary->registration_id)->orderBy('observed_at')->pluck('id')->all(),
+            'medication_administration' => AdministrationProjection::query()->where('registration_id', $summary->registration_id)->orderBy('occurred_at')->pluck('id')->all(),
+        ];
+
+        $candidates = [];
+        foreach ($ids as $kind => $kindIds) {
+            foreach ($kindIds as $id) {
+                if (! $this->belongs($kind, $id, $summary, $episode)) {
+                    continue;
+                }
+                $described = $this->describe($kind, $id);
+                $content = $described['content'];
+                $candidates[] = [
+                    'kind' => $kind,
+                    'id' => $id,
+                    // Clinical terms as recorded; the page names the kind.
+                    'label' => match ($kind) {
+                        'clinical_document' => $content['template'],
+                        'clinical_addendum' => $content['reason'],
+                        'diagnosis_assertion', 'diagnostic_result_evidence' => $content['code'].' '.$content['display'],
+                        'allergy_assertion' => $content['substance'],
+                        'medication_administration' => (string) ($content['fact']['medicine']['product_name'] ?? $content['type']),
+                    },
+                    'committed_at' => $described['committed_at'],
+                ];
+            }
+        }
+
+        return $candidates;
+    }
+
     /** @return array{committed_at: ?string, content: array<string, mixed>}|null null when the source is no longer held */
     public function describe(string $kind, string $id): ?array
     {

@@ -11,6 +11,7 @@ use App\Services\FileVaultService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
@@ -39,6 +40,8 @@ use Modules\ClinicalDocumentation\Http\Requests\ViewPresentedExternalEvidenceFil
 use Modules\ClinicalDocumentation\Models\ClinicalAuditEvent;
 use Modules\ClinicalDocumentation\Models\ClinicalDocument;
 use Modules\ClinicalDocumentation\Services\PresentedExternalEvidenceService;
+use Modules\ClinicalDocumentation\Services\SignedSummaryRecords;
+use Modules\ClinicalDocumentation\Support\SummaryProfile;
 
 class ClinicalDocumentationController extends Controller
 {
@@ -54,6 +57,7 @@ class ClinicalDocumentationController extends Controller
         private readonly ActiveClinicalRecordContract $records,
         private readonly PresentedExternalEvidenceService $externalEvidence,
         private readonly FileVaultService $files,
+        private readonly SignedSummaryRecords $summaries,
     ) {}
 
     public function createPresentedExternalEvidence(
@@ -199,6 +203,12 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Create", [
             "handoffId" => $request->query("handoff_id"),
+            // Only an outpatient visit's handoff offers its Resume Medis.
+            "resumeMedisTemplate" => ClinicalHandoff::query()
+                ->whereKey($request->query("handoff_id"))
+                ->where("recipient_id", (string) $request->user()->id)
+                ->where("source_owner", "outpatient")
+                ->exists() ? SummaryProfile::OUTPATIENT_TEMPLATE : null,
         ]);
     }
 
@@ -250,6 +260,10 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Show", [
             "document" => $document,
+            // Correcting a summary's sections is the author's addendum; others read the document.
+            "summaryEditor" => $isAuthor && $document["status"] === "signed"
+                ? $this->summaries->editor(ClinicalDocument::query()->findOrFail($id))
+                : null,
             "careHistoryHref" => $this->careHistoryHref($request, (string) $document["handoff_id"]),
             "immutabilityNotice" => $request
                 ->session()
@@ -282,6 +296,7 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Edit", [
             "document" => $document,
+            "summaryEditor" => $this->summaries->editor($document),
             "careHistoryHref" => $this->careHistoryHref($request, $document->handoff_id),
             "presentedExternalEvidence" => $this->externalEvidence->unreviewedForDocument(
                 $document,
@@ -359,14 +374,17 @@ class ClinicalDocumentationController extends Controller
     ): RedirectResponse {
         $command = $request->validated();
         $command["document_id"] = $id;
-        $addendum = $this->records->createAddendum(
-            $command,
-            (string) $request->user()->id,
-        );
-        $this->records->signAddendum(
-            $addendum["addendum_id"],
-            (string) $request->user()->id,
-        );
+        // One act at this boundary: a refused signature leaves no unsigned correction behind.
+        DB::transaction(function () use ($command, $request): void {
+            $addendum = $this->records->createAddendum(
+                $command,
+                (string) $request->user()->id,
+            );
+            $this->records->signAddendum(
+                $addendum["addendum_id"],
+                (string) $request->user()->id,
+            );
+        });
 
         return redirect()
             ->route("clinicaldocumentation.show", $id)

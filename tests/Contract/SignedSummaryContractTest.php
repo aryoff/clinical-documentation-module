@@ -287,6 +287,30 @@ class SignedSummaryContractTest extends TestCase
         $this->assertSame(['held', 'evidence_unavailable'], [$answer['status'], $answer['reason']]);
     }
 
+    public function test_the_authoring_pages_offer_the_summary_and_only_this_episodes_evidence(): void
+    {
+        $this->get('/');
+        $soap = $this->signedSoap();
+        $diagnosis = $this->diagnose($soap, 'J02.9', 'Acute pharyngitis');
+        $this->signedSoap(['assessment' => 'Other visit'], $this->handoff('outpatient', (string) Str::uuid()));
+
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.create', ['handoff_id' => $this->handoffId]))
+            ->assertInertia(fn ($page) => $page->where('resumeMedisTemplate', self::TEMPLATE));
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.create', ['handoff_id' => $this->handoff('emergency', (string) Str::uuid())]))
+            ->assertInertia(fn ($page) => $page->where('resumeMedisTemplate', null));
+
+        $summary = $this->draft([]);
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $summary))->assertInertia(fn ($page) => $page
+            ->has('summaryEditor.sections', 9)
+            ->where('summaryEditor.sections.0.section', 'anamnesis')
+            ->where('summaryEditor.sections.0.required', true)
+            ->where('summaryEditor.sections.0.options.0.id', $soap)
+            ->has('summaryEditor.sections.0.options', 1)
+            ->where('summaryEditor.sections.3.options.0.id', $diagnosis));
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.edit', $soap))
+            ->assertRedirect(route('clinicaldocumentation.show', $soap));
+    }
+
     private function handoff(string $context, string $reference): string
     {
         $actor = (string) $this->clinician->id;

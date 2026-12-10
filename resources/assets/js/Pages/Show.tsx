@@ -13,6 +13,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayo
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { type DiagnosisLineage, DiagnosisLineageView, selectClasses } from "../Components/DiagnosisLineage";
 import { useModuleT } from "@/hooks/useModuleT";
+import { SummaryCorrection } from "../Components/SummaryForms";
+import type { SummaryEditorProps } from "../Components/SummarySections";
 
 const openAddendumPanel = "clinicaldocumentation:open-addendum-panel";
 
@@ -31,6 +33,7 @@ type ShowProps = {
     canArchive?: boolean;
     canAssertDiagnosis?: boolean;
     careHistoryHref?: string | null;
+    summaryEditor?: SummaryEditorProps | null;
     diagnoses: DiagnosisLineage;
 };
 
@@ -202,7 +205,7 @@ const ShowLayout = ({
     </AuthenticatedLayout>;
 };
 
-const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses }: ShowProps) => {
+const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses, summaryEditor }: ShowProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("show.clinical_document")} />
@@ -243,6 +246,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
         </CardHeader>
         <CardContent><pre className={"overflow-auto rounded-md border bg-muted/40 p-4 text-sm"}>{JSON.stringify(document.payload, null, 2)}</pre></CardContent>
     </Card>
+    {summaryEditor && route().has("clinicaldocumentation.amend") && <SummaryCorrection documentId={document.document_id} editor={summaryEditor} />}
     <DiagnosisPanel document={document} diagnoses={diagnoses} canAssert={canAssertDiagnosis === true && route().has("clinicaldocumentation.diagnoses.assert")} />
     <div className={"mt-4 grid gap-4 md:grid-cols-2"}>
         <Card><CardHeader><ShieldCheck className={"size-5 text-primary"} /><CardTitle className={"text-base"}>{t("show.immutable_source")}</CardTitle><CardDescription>{t("show.access_emergency_use_and")}</CardDescription></CardHeader></Card>

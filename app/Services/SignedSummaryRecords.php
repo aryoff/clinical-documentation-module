@@ -29,13 +29,46 @@ final class SignedSummaryRecords
         private readonly ClinicalAuthoritySnapshotPort $authorities,
     ) {}
 
-    public function sealDocument(ClinicalDocument $document): void
+    /**
+     * What the section editor of this summary shows: every section as it stands and what it may cite.
+     *
+     * @return array{sections: list<array<string, mixed>>}|null null when this is not a summary of its care setting
+     */
+    public function editor(ClinicalDocument $document): ?array
+    {
+        $episode = $this->episodeOf($document);
+        if ($episode === null) {
+            return null;
+        }
+        // Applied in version order, as the export applies them.
+        $order = SignedSummaryVersion::query()->where('document_id', $document->id)->orderBy('version')->pluck('addendum_id')->filter()->flip();
+        $addenda = ClinicalAddendum::query()->whereKey($order->keys())->get()->sortBy(fn (ClinicalAddendum $addendum): int => $order[$addendum->id])->values();
+        $candidates = $this->evidence->candidates($document, $episode);
+
+        $sections = [];
+        foreach (SummaryProfile::sections($document, $addenda) as $key => $section) {
+            $sections[] = [
+                'section' => $key,
+                'required' => in_array($key, SummaryProfile::REQUIRED, true),
+                'options' => array_values(array_filter($candidates, fn (array $candidate): bool => in_array($candidate['kind'], SummaryProfile::SECTIONS[$key], true))),
+            ] + $section;
+        }
+
+        return ['sections' => $sections];
+    }
+
+    /** Null unless the document is the summary template of the care setting it was authored in. */
+    private function episodeOf(ClinicalDocument $document): ?CodingEpisode
     {
         $handoff = ClinicalHandoff::query()->find($document->handoff_id);
         $episode = $handoff === null ? null : CodingEpisode::from($document->registration_id, $handoff->source_owner, $handoff->source_reference_id);
-        if ($episode === null || (SummaryProfile::TEMPLATES[$episode->careContext] ?? null) !== $document->template) {
-            throw $this->refusal('summary_wrong_care_setting');
-        }
+
+        return $episode !== null && (SummaryProfile::TEMPLATES[$episode->careContext] ?? null) === $document->template ? $episode : null;
+    }
+
+    public function sealDocument(ClinicalDocument $document): void
+    {
+        $episode = $this->episodeOf($document) ?? throw $this->refusal('summary_wrong_care_setting');
         if ($document->encountered_at->isFuture()) {
             throw $this->refusal('summary_clinical_time_future');
         }
