@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ClinicalDocumentation\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+/** One signed version of an episode summary. Insert-only: a correction is the next version. */
+class SignedSummaryVersion extends Model
+{
+    public $timestamps = false;
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected $table = 'cd_signed_summary_versions';
+
+    protected $fillable = ['document_id', 'version', 'addendum_id', 'registration_id', 'care_context', 'episode_reference_id', 'patient_id', 'signed_by', 'signed_by_name', 'clinical_authority_snapshot', 'signed_at'];
+
+    protected $casts = ['version' => 'integer', 'clinical_authority_snapshot' => 'array', 'signed_at' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $model): void {
+            $model->id ??= (string) Str::uuid();
+        });
+
+        static::updating(static function (): void {
+            throw new \LogicException('Signed summary versions are immutable; sign an addendum instead.');
+        });
+
+        static::deleting(static function (): void {
+            throw new \LogicException('Signed summary versions cannot be deleted.');
+        });
+    }
+}

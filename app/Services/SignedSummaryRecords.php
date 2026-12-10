@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ClinicalDocumentation\Services;
+
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Modules\ClinicalDocumentation\Contracts\ClinicalAuthoritySnapshotPort;
+use Modules\ClinicalDocumentation\Models\ClinicalAddendum;
+use Modules\ClinicalDocumentation\Models\ClinicalDocument;
+use Modules\ClinicalDocumentation\Models\ClinicalHandoff;
+use Modules\ClinicalDocumentation\Models\SignedSummaryVersion;
+use Modules\ClinicalDocumentation\Support\CodingEpisode;
+use Modules\ClinicalDocumentation\Support\SummaryEvidence;
+use Modules\ClinicalDocumentation\Support\SummaryProfile;
+
+/**
+ * What signing an episode summary, or an addendum to one, additionally has to prove and record. Missing evidence never
+ * blocks a signature (care goes on, the export is held); evidence that is not this episode's, or not committed, does.
+ * Both calls belong inside the signing transaction.
+ */
+final class SignedSummaryRecords
+{
+    private const SIGN_ABILITY = 'clinicaldocumentation.documents.sign';
+
+    public function __construct(
+        private readonly SummaryEvidence $evidence,
+        private readonly ClinicalAuthoritySnapshotPort $authorities,
+    ) {}
+
+    public function sealDocument(ClinicalDocument $document): void
+    {
+        $handoff = ClinicalHandoff::query()->find($document->handoff_id);
+        $episode = $handoff === null ? null : CodingEpisode::from($document->registration_id, $handoff->source_owner, $handoff->source_reference_id);
+        if ($episode === null || (SummaryProfile::TEMPLATES[$episode->careContext] ?? null) !== $document->template) {
+            throw $this->refusal('summary_wrong_care_setting');
+        }
+        if ($document->encountered_at->isFuture()) {
+            throw $this->refusal('summary_clinical_time_future');
+        }
+        if (! is_array($document->payload['sections'] ?? null)) {
+            throw $this->refusal('summary_sections_invalid');
+        }
+        $this->assertSections($document->payload['sections'], $document, $episode);
+        if (SignedSummaryVersion::query()->where('registration_id', $episode->registrationId)->where('care_context', $episode->careContext)->where('episode_reference_id', $episode->referenceId)->exists()) {
+            throw $this->refusal('summary_already_signed');
+        }
+
+        $this->record($document, [
+            'version' => 1, 'registration_id' => $episode->registrationId, 'care_context' => $episode->careContext,
+            'episode_reference_id' => $episode->referenceId, 'patient_id' => $document->patient_id,
+        ], $document);
+    }
+
+    /** The addendum's restated sections are checked before it is written, so a refused correction leaves nothing behind. */
+    public function assertAddendum(ClinicalDocument $document, array $payload): void
+    {
+        if (! SummaryProfile::isSummary($document->template) || ! array_key_exists('sections', $payload)) {
+            return;
+        }
+        $latest = $this->latest($document->id);
+        if (! is_array($payload['sections']) || $latest === null) {
+            throw $this->refusal('summary_sections_invalid');
+        }
+        $this->assertSections($payload['sections'], $document, CodingEpisode::from($latest->registration_id, $latest->care_context, $latest->episode_reference_id));
+    }
+
+    public function sealAddendum(ClinicalDocument $document, ClinicalAddendum $addendum): void
+    {
+        if (! SummaryProfile::isSummary($document->template)) {
+            return;
+        }
+        $this->assertAddendum($document, $addendum->payload);
+        // Versions are numbered one signature at a time.
+        ClinicalDocument::query()->whereKey($document->id)->lockForUpdate()->first();
+        $latest = $this->latest($document->id);
+        if ($latest === null) {
+            return;
+        }
+
+        $this->record($document, [
+            'version' => $latest->version + 1, 'addendum_id' => $addendum->id,
+        ] + $latest->only(['registration_id', 'care_context', 'episode_reference_id', 'patient_id']), $addendum);
+    }
+
+    private function latest(string $documentId): ?SignedSummaryVersion
+    {
+        return SignedSummaryVersion::query()->where('document_id', $documentId)->orderByDesc('version')->first();
+    }
+
+    /** @param array<string, mixed> $attribution */
+    private function record(ClinicalDocument $document, array $attribution, ClinicalDocument|ClinicalAddendum $signed): void
+    {
+        SignedSummaryVersion::create($attribution + [
+            'document_id' => $document->id,
+            'signed_by' => $signed->signed_by,
+            'signed_by_name' => $signed->signed_by_name,
+            'signed_at' => $signed->signed_at,
+            'clinical_authority_snapshot' => $this->authorities->snapshotFor((string) $signed->signed_by, self::SIGN_ABILITY),
+        ]);
+    }
+
+    /** @param array<mixed> $sections */
+    private function assertSections(array $sections, ClinicalDocument $summary, CodingEpisode $episode): void
+    {
+        foreach ($sections as $key => $section) {
+            if (! isset(SummaryProfile::SECTIONS[$key]) || ! is_array($section)) {
+                throw $this->refusal('summary_sections_invalid');
+            }
+            $applicability = $section['applicability'] ?? 'applicable';
+            $references = $section['references'] ?? [];
+            $note = $section['note'] ?? null;
+            if (! in_array($applicability, SummaryProfile::APPLICABILITY, true) || ! is_array($references) || ($note !== null && ! is_string($note))) {
+                throw $this->refusal('summary_sections_invalid');
+            }
+            if ($applicability === 'inapplicable' && (in_array($key, SummaryProfile::REQUIRED, true) || $references !== [])) {
+                throw $this->refusal('summary_section_applicability');
+            }
+            foreach ($references as $reference) {
+                $kind = is_array($reference) ? ($reference['kind'] ?? null) : null;
+                $id = is_array($reference) ? ($reference['id'] ?? null) : null;
+                if (! in_array($kind, SummaryProfile::SECTIONS[$key], true) || ! Str::isUuid($id)
+                    || ! $this->evidence->belongs($kind, $id, $summary, $episode)) {
+                    throw $this->refusal('summary_reference_refused');
+                }
+            }
+        }
+    }
+
+    private function refusal(string $key): ValidationException
+    {
+        return ValidationException::withMessages(['payload' => __('clinicaldocumentation::messages.'.$key)]);
+    }
+}

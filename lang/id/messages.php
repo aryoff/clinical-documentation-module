@@ -58,4 +58,10 @@ return [
     "coding_evidence_not_current" => "Rujuk bukti Registrasi Rumah Sakit ini yang sudah ditandatangani dan masih berlaku.",
     "coding_principal_diagnoses" => "Tetapkan tepat satu diagnosis utama untuk setiap sistem pengodean.",
     "coding_principal_procedures" => "Tetapkan paling banyak satu prosedur utama untuk setiap sistem pengodean.",
+    'summary_wrong_care_setting' => 'Resume Medis rawat jalan hanya dapat ditandatangani untuk kunjungan rawat jalan.',
+    'summary_clinical_time_future' => 'Waktu klinis resume tidak boleh di masa depan.',
+    'summary_sections_invalid' => 'Bagian resume tidak dalam bentuk yang diharapkan.',
+    'summary_section_applicability' => 'Bagian wajib tidak dapat ditandai tidak berlaku, dan bagian yang tidak berlaku tidak dapat mengutip bukti.',
+    'summary_reference_refused' => 'Setiap rujukan bagian harus berupa bukti episode ini yang sudah ditandatangani atau dicatat, dengan jenis yang diterima bagian tersebut.',
+    'summary_already_signed' => 'Episode ini sudah memiliki Resume Medis yang ditandatangani. Catat adendum.',
 ];

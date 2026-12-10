@@ -255,6 +255,16 @@ final class ClinicalRecordDestruction
             $cited = [...$cited, ...array_intersect(array_column((array) $refs, 'id'), $evidenceIds)];
         }
 
+        // So does every signed version of an episode summary.
+        $summaries = \Modules\ClinicalDocumentation\Models\SignedSummaryVersion::query()->whereIn('patient_id', $identities)->get(['document_id', 'addendum_id']);
+        $signed = \Modules\ClinicalDocumentation\Models\ClinicalDocument::query()->whereKey($summaries->pluck('document_id'))->pluck('payload')
+            ->merge(\Modules\ClinicalDocumentation\Models\ClinicalAddendum::query()->whereKey($summaries->pluck('addendum_id')->filter())->pluck('payload'));
+        foreach ($signed as $payload) {
+            foreach ((array) (((array) $payload)['sections'] ?? []) as $section) {
+                $cited = [...$cited, ...array_intersect(array_column((array) ($section['references'] ?? []), 'id'), $evidenceIds)];
+            }
+        }
+
         return array_values(array_unique($cited));
     }
 

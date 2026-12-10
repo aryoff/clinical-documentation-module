@@ -26,7 +26,8 @@
         "clinicaldocumentation.care-history.access",
         "clinicaldocumentation.coding.record",
         "clinicaldocumentation.coding.read",
-        "clinicaldocumentation.diagnosis.replay"
+        "clinicaldocumentation.diagnosis.replay",
+        "clinicaldocumentation.summary.export"
     ],
     "dictionary": [],
     "require": [],
@@ -111,6 +112,16 @@
                 },
                 "providerContractTest": "tests/Contract/DiagnosisReplayContractTest.php",
                 "binding": "Modules\\ClinicalDocumentation\\Contracts\\DiagnosisReplayContract"
+            },
+            {
+                "id": "clinicaldocumentation.signed-summary",
+                "version": "1.0.0",
+                "modes": ["sync"],
+                "contracts": {
+                    "sync": "contracts/clinicaldocumentation.signed-summary/v1/contract.md"
+                },
+                "providerContractTest": "tests/Contract/SignedSummaryContractTest.php",
+                "binding": "Modules\\ClinicalDocumentation\\Contracts\\SignedSummaryContract"
             },
             {
                 "id": "clinicaldocumentation.claim-coding-evidence",

@@ -144,6 +144,11 @@ class ClinicalDocumentationServiceProvider extends ServiceProvider
             \Modules\ClinicalDocumentation\Contracts\DiagnosisReplayContract::class,
             \Modules\ClinicalDocumentation\Services\DiagnosisReplay::class,
         );
+        // Scoped like the other services that read an optional capability through a port.
+        $this->app->scoped(
+            \Modules\ClinicalDocumentation\Contracts\SignedSummaryContract::class,
+            \Modules\ClinicalDocumentation\Services\SignedSummaryExport::class,
+        );
         $this->app->scoped(
             HospitalRegistrationPort::class,
             CapabilityHospitalRegistration::class,

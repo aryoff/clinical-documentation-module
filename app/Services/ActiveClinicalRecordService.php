@@ -11,6 +11,7 @@ use App\Models\User;
 use Modules\ClinicalDocumentation\Support\ClinicalPatientIdentity;
 use App\Support\CapabilityRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
 use Modules\ClinicalDocumentation\Contracts\DiagnosisAssertionFactPublisher;
@@ -25,6 +26,7 @@ use Modules\ClinicalDocumentation\Models\ClinicalDocument;
 use Modules\ClinicalDocumentation\Models\ClinicalHandoff;
 use Modules\ClinicalDocumentation\Models\DiagnosisAssertion;
 use Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence;
+use Modules\ClinicalDocumentation\Support\SummaryProfile;
 
 class ActiveClinicalRecordService implements ActiveClinicalRecordContract
 {
@@ -45,6 +47,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         private readonly CapabilityRegistry $capabilities,
         private readonly DiagnosisAssertionFactPublisher $facts,
         private readonly EmergencyAccessReviewPort $emergencyAccess,
+        private readonly SignedSummaryRecords $summaries,
     ) {}
 
     public function chronologicalRecord(
@@ -206,7 +209,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             "author_id" => $actorId,
             "author_name" => $this->actorName($actorId),
             "payload" => $payload,
-            "encountered_at" => $command["encountered_at"] ?? now(),
+            "encountered_at" => $this->clinicalTime($command["encountered_at"] ?? null),
         ]);
 
         $this->audit(
@@ -243,6 +246,9 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             throw new \InvalidArgumentException(
                 "Clinical document payload must be an object.",
             );
+        }
+        if (array_key_exists("encountered_at", $allowed)) {
+            $allowed["encountered_at"] = $this->clinicalTime($allowed["encountered_at"]);
         }
         $document->fill($allowed)->save();
         $this->audit(
@@ -281,6 +287,9 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
                     "signed_by_name" => $this->actorName($actorId),
                 ])
                 ->save();
+            if (SummaryProfile::isSummary($document->template)) {
+                $this->summaries->sealDocument($document);
+            }
             $this->audit(
                 "document_signed",
                 $actorId,
@@ -312,13 +321,15 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             );
         }
 
+        $this->summaries->assertAddendum($document, $payload);
+
         $addendum = ClinicalAddendum::create([
             "document_id" => $document->id,
             "author_id" => $actorId,
             "author_name" => $this->actorName($actorId),
             "reason" => $reason,
             "payload" => $payload,
-            "encountered_at" => $command["encountered_at"] ?? now(),
+            "encountered_at" => $this->clinicalTime($command["encountered_at"] ?? null),
         ]);
         $this->audit(
             "addendum_created",
@@ -363,6 +374,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
                     "signed_by_name" => $this->actorName($actorId),
                 ])
                 ->save();
+            $this->summaries->sealAddendum($document, $addendum);
             $this->audit(
                 "addendum_signed",
                 $actorId,
@@ -1335,6 +1347,12 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         }
 
         return $document;
+    }
+
+    /** The instant stated, in the application's timezone: a stated offset is converted, never dropped on write. */
+    private function clinicalTime(mixed $stated): Carbon
+    {
+        return $stated === null ? now() : Carbon::parse($stated)->setTimezone((string) config("app.timezone"));
     }
 
     private function assertDocumentAuthor(

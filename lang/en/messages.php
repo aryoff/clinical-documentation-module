@@ -58,4 +58,10 @@ return [
     "coding_evidence_not_current" => "Cite signed, current evidence of this Hospital Registration.",
     "coding_principal_diagnoses" => "Name exactly one principal diagnosis for each coding system.",
     "coding_principal_procedures" => "Name at most one principal procedure for each coding system.",
+    'summary_wrong_care_setting' => 'An outpatient Resume Medis can only be signed for an outpatient visit.',
+    'summary_clinical_time_future' => 'The clinical time of a summary cannot be in the future.',
+    'summary_sections_invalid' => 'The summary sections are not in the expected form.',
+    'summary_section_applicability' => 'A required section cannot be marked inapplicable, and an inapplicable section cannot cite evidence.',
+    'summary_reference_refused' => 'Every section reference must be signed or recorded evidence of this episode, of a kind the section accepts.',
+    'summary_already_signed' => 'This episode already has a signed Resume Medis. Record an addendum instead.',
 ];
