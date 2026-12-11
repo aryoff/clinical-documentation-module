@@ -179,7 +179,7 @@ class SignedSummaryContractTest extends TestCase
         $this->assertSame([], $this->episode()['summaries']);
         $this->sign($summary)->assertSessionHasNoErrors();
         $this->travelTo(CarbonImmutable::parse('2026-03-06T10:00:00+00:00'));
-        $this->amend($summary, ['correction' => 'Spelling'])->assertSessionHasNoErrors();
+        $this->amend($summary, ['sections' => ['follow_up' => ['note' => 'Spelling']]])->assertSessionHasNoErrors();
 
         $answer = $this->episode();
 
@@ -231,6 +231,33 @@ class SignedSummaryContractTest extends TestCase
         // A refused addendum leaves no half-written correction behind.
         $this->amend($first, ['sections' => ['horoscope' => []]])->assertSessionHasErrors('payload');
         $this->assertDatabaseCount('cd_clinical_addenda', 0);
+    }
+
+    public function test_a_summary_addendum_that_restates_no_section_is_refused_and_adds_no_version(): void
+    {
+        $summary = $this->draft([]);
+        $this->sign($summary)->assertSessionHasNoErrors();
+
+        foreach ([['correction' => 'Spelling'], ['sections' => []], ['sections' => 'follow_up']] as $payload) {
+            $this->amend($summary, $payload)->assertSessionHasErrors('payload');
+        }
+
+        $this->assertDatabaseCount('cd_clinical_addenda', 0);
+        $this->assertSame(1, $this->export($summary, 1)['current_version']);
+    }
+
+    public function test_the_signed_summary_page_says_it_is_corrected_by_section(): void
+    {
+        $soap = $this->signedSoap();
+        $summary = $this->draft([]);
+        $this->sign($summary)->assertSessionHasNoErrors();
+        $this->clinician->givePermissionTo('clinicaldocumentation.records.read');
+
+        // The page hides the free-form addendum panel on the strength of this.
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.show', $summary))
+            ->assertInertia(fn ($page) => $page->where('isSummary', true));
+        $this->actingAs($this->clinician)->get(route('clinicaldocumentation.show', $soap))
+            ->assertInertia(fn ($page) => $page->where('isSummary', false));
     }
 
     public function test_a_version_keeps_its_attribution_and_every_evidence_kind_after_identity_reconciliation(): void
@@ -292,7 +319,6 @@ class SignedSummaryContractTest extends TestCase
 
     public function test_the_authoring_pages_offer_the_summary_and_only_this_episodes_evidence(): void
     {
-        $this->get('/');
         $soap = $this->signedSoap();
         $diagnosis = $this->diagnose($soap, 'J02.9', 'Acute pharyngitis');
         $this->signedSoap(['assessment' => 'Other visit'], $this->handoff('outpatient', (string) Str::uuid()));

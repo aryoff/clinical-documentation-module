@@ -11,7 +11,7 @@ on a `summary_type`, section or reference kind it does not know.
 
 ## Versions
 
-Version 1 is the signed document. Every signed addendum to it is the next version; an addendum restates only the sections
+Version 1 is the signed document. Every signed addendum to it is the next version; an addendum restates at least one section, and only those
 it changes (`payload.sections`), and the others stand. A version never changes: nothing in it follows identity
 reconciliation, a later addendum or destruction of a cited result's content. An episode has one summary.
 

@@ -110,17 +110,21 @@ final class SignedSummaryRecords
         ], $document);
     }
 
-    /** The addendum's restated sections are checked before it is written, so a refused correction leaves nothing behind. */
+    /**
+     * A summary is corrected only by restating sections, so an addendum without any is refused: it would become a signed,
+     * exported version that corrects nothing. They are checked before the addendum is written, so a refusal leaves nothing behind.
+     */
     public function assertAddendum(ClinicalDocument $document, array $payload): void
     {
-        if (! SummaryProfile::isSummary($document->template) || ! array_key_exists('sections', $payload)) {
+        if (! SummaryProfile::isSummary($document->template)) {
             return;
         }
         $latest = $this->latest($document->id);
-        if (! is_array($payload['sections']) || $latest === null) {
+        $sections = $payload['sections'] ?? null;
+        if (! is_array($sections) || $sections === [] || $latest === null) {
             throw $this->refusal('summary_sections_invalid');
         }
-        $this->assertSections($payload['sections'], $document, CodingEpisode::from($latest->registration_id, $latest->care_context, $latest->episode_reference_id));
+        $this->assertSections($sections, $document, CodingEpisode::from($latest->registration_id, $latest->care_context, $latest->episode_reference_id));
     }
 
     public function sealAddendum(ClinicalDocument $document, ClinicalAddendum $addendum): void

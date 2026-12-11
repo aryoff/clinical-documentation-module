@@ -33,6 +33,7 @@ type ShowProps = {
     canArchive?: boolean;
     canAssertDiagnosis?: boolean;
     careHistoryHref?: string | null;
+    isSummary?: boolean;
     summaryEditor?: SummaryEditorProps | null;
     diagnoses: DiagnosisLineage;
 };
@@ -181,9 +182,11 @@ const AddendumActionBar = ({ document }: Pick<ShowProps, "document">) => {
 const ShowLayout = ({
   page,
   document,
+  isSummary,
 }: {
   page: ReactNode;
   document: Document;
+  isSummary?: boolean;
 }) => {
     const panel = useRef<ActionBarHandle>(null);
 
@@ -198,14 +201,15 @@ const ShowLayout = ({
     // Reading a signed document and amending one are separate authorities, and
     // Break-Glass buys a read and never a write. Without the amend route the
     // panel has nothing to offer, so the ActionBar is not fitted at all.
-    const canAmend = route().has("clinicaldocumentation.amend");
+    // A summary is corrected section by section on the page, so it gets no free-form panel either.
+    const canAmend = !isSummary && route().has("clinicaldocumentation.amend");
 
     return <AuthenticatedLayout header={(t) => t("show.clinical_document")}>
         <Content actionBar={canAmend ? <AddendumActionBar document={document} /> : undefined} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
-const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses, summaryEditor }: ShowProps) => {
+const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses, isSummary, summaryEditor }: ShowProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("show.clinical_document")} />
@@ -214,7 +218,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
         <AlertTitle>{immutabilityNotice}</AlertTitle>
         <AlertDescription>
             {t("show.signed_source_notice")}
-            {route().has("clinicaldocumentation.amend") && <Button className={"mt-3"} onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.record_an_addendum_instead")}</Button>}
+            {!isSummary && route().has("clinicaldocumentation.amend") && <Button className={"mt-3"} onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.record_an_addendum_instead")}</Button>}
         </AlertDescription>
     </Alert>}
     <div className={"mb-6 flex flex-wrap items-center justify-between gap-3"}>
@@ -231,7 +235,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
             {route().has("clinicaldocumentation.diagnoses.index") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.diagnoses.index", diagnoses.patient_id)}>{t("show.diagnosis_history")}</Link>
             </Button>}
-            {route().has("clinicaldocumentation.amend") && <Button onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.add_addendum")}</Button>}
+            {!isSummary && route().has("clinicaldocumentation.amend") && <Button onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.add_addendum")}</Button>}
         </div>
     </div>
     <Card>
@@ -258,7 +262,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
 Show.layout = (page: ReactNode) => {
     const props = ((page as { props?: ShowProps }).props ?? page) as ShowProps;
 
-    return <ShowLayout page={page} document={props.document} />;
+    return <ShowLayout page={page} document={props.document} isSummary={props.isSummary} />;
 };
 
 export default Show;

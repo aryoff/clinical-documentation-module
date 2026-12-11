@@ -261,6 +261,7 @@ class ClinicalDocumentationController extends Controller
 
         return Inertia::render("ClinicalDocumentation::Show", [
             "document" => $document,
+            "isSummary" => SummaryProfile::isSummary((string) $document["template"]),
             // Correcting a summary's sections is the author's addendum; others read the document.
             "summaryEditor" => $isAuthor && $document["status"] === "signed"
                 ? $this->summaries->editor(ClinicalDocument::query()->findOrFail($id), $request->user())
