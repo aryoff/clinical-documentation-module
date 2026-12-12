@@ -27,7 +27,8 @@
         "clinicaldocumentation.coding.record",
         "clinicaldocumentation.coding.read",
         "clinicaldocumentation.diagnosis.replay",
-        "clinicaldocumentation.summary.export"
+        "clinicaldocumentation.summary.export",
+        "clinicaldocumentation.primary-care.export"
     ],
     "dictionary": [],
     "require": [],
@@ -122,6 +123,16 @@
                 },
                 "providerContractTest": "tests/Contract/SignedSummaryContractTest.php",
                 "binding": "Modules\\ClinicalDocumentation\\Contracts\\SignedSummaryContract"
+            },
+            {
+                "id": "clinicaldocumentation.primary-care-facts",
+                "version": "1.0.0",
+                "modes": ["sync"],
+                "contracts": {
+                    "sync": "contracts/clinicaldocumentation.primary-care-facts/v1/contract.md"
+                },
+                "providerContractTest": "tests/Contract/PrimaryCareFactsContractTest.php",
+                "binding": "Modules\\ClinicalDocumentation\\Contracts\\PrimaryCareFactsContract"
             },
             {
                 "id": "clinicaldocumentation.claim-coding-evidence",

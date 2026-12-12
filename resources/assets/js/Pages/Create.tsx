@@ -12,7 +12,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayo
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
 
-type CreateProps = { handoffId: string; resumeMedisTemplate?: string | null };
+type CreateProps = { handoffId: string; resumeMedisTemplate?: string | null; primaryCareTemplate?: string | null };
 type ClinicalDocumentForm = {
     handoff_id: string;
     template: string;
@@ -21,7 +21,7 @@ type ClinicalDocumentForm = {
     payload: Record<string, any>;
 };
 
-const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
+const CreateActionBar = ({ handoffId, resumeMedisTemplate, primaryCareTemplate }: CreateProps) => {
   const { t } = useModuleT();
     const { data, post, processing, setData, transform, errors } = useForm<ClinicalDocumentForm>({
         handoff_id: handoffId,
@@ -52,15 +52,15 @@ const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
         post(route("clinicaldocumentation.store"));
     };
 
-    // The Resume Medis starts empty; its sections are completed in the editor, not as JSON.
+    // The Resume Medis and primary-care record start empty; they are completed in their editors, not as JSON.
     const [starting, setStarting] = useState(false);
     const [startErrors, setStartErrors] = useState<Record<string, string>>({});
-    const startSummary = () => router.post(route("clinicaldocumentation.store"), {
+    const startEmpty = (template: string, payload: Record<string, Record<string, never>>) => router.post(route("clinicaldocumentation.store"), {
         handoff_id: handoffId,
-        template: resumeMedisTemplate ?? "",
+        template,
         template_version: "1.0.0",
         encountered_at: new Date().toISOString(),
-        payload: { sections: {} },
+        payload,
     }, { onStart: () => setStarting(true), onFinish: () => setStarting(false), onError: setStartErrors });
 
     return <form className={"space-y-4 p-5"} onSubmit={submit}>
@@ -82,7 +82,8 @@ const CreateActionBar = ({ handoffId, resumeMedisTemplate }: CreateProps) => {
         </div>
         {Object.values({ ...errors, ...startErrors }).map((error) => <p key={String(error)} className={"text-sm text-destructive"}>{String(error)}</p>)}
         <Button className={"w-full"} disabled={processing}>{t("create.create_private_draft")}</Button>
-        {resumeMedisTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} disabled={processing || starting} onClick={startSummary}>{t("summary.start")}</Button>}
+        {resumeMedisTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_resume_medis"} className={"w-full"} disabled={processing || starting} onClick={() => startEmpty(resumeMedisTemplate, { sections: {} })}>{t("summary.start")}</Button>}
+        {primaryCareTemplate && route().has("clinicaldocumentation.store") && <Button type={"button"} variant={"outline"} id={"start_primary_care"} className={"w-full"} disabled={processing || starting} onClick={() => startEmpty(primaryCareTemplate, { facts: {} })}>{t("primary_care.start")}</Button>}
     </form>;
 };
 
@@ -90,6 +91,7 @@ const CreateLayout = ({
   page,
   handoffId,
   resumeMedisTemplate,
+  primaryCareTemplate,
 }: CreateProps & {
   page: ReactNode;
 }) => {
@@ -97,7 +99,7 @@ const CreateLayout = ({
 
     return <AuthenticatedLayout header={(t) => t("create.new_clinical_document")}>
         <ExpandActionBarWhenReady panel={panel} />
-        <Content actionBar={<CreateActionBar handoffId={handoffId} resumeMedisTemplate={resumeMedisTemplate} />} actionBarRef={panel}>{page}</Content>
+        <Content actionBar={<CreateActionBar handoffId={handoffId} resumeMedisTemplate={resumeMedisTemplate} primaryCareTemplate={primaryCareTemplate} />} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
@@ -120,7 +122,7 @@ const Create = ({ handoffId }: CreateProps) => {
 Create.layout = (page: ReactNode) => {
     const props = ((page as { props?: CreateProps }).props ?? page) as CreateProps;
 
-    return <CreateLayout page={page} handoffId={props.handoffId} resumeMedisTemplate={props.resumeMedisTemplate} />;
+    return <CreateLayout page={page} handoffId={props.handoffId} resumeMedisTemplate={props.resumeMedisTemplate} primaryCareTemplate={props.primaryCareTemplate} />;
 };
 
 export default Create;

@@ -65,4 +65,10 @@ return [
     'summary_reference_refused' => 'Setiap rujukan bagian harus berupa bukti episode ini yang sudah ditandatangani atau dicatat, dengan jenis yang diterima bagian tersebut.',
     'summary_version_conflict' => 'Addendum lain ditandatangani pada saat yang sama. Muat ulang resume lalu tandatangani lagi.',
     'summary_already_signed' => 'Episode ini sudah memiliki Resume Medis yang ditandatangani. Catat addendum.',
+    'primary_care_wrong_care_setting' => 'Catatan layanan primer hanya dapat ditandatangani untuk kunjungan rawat jalan.',
+    'primary_care_clinical_time_future' => 'Waktu klinis catatan layanan primer tidak boleh di masa depan.',
+    'primary_care_facts_invalid' => 'Data layanan primer tidak sesuai bentuk yang diharapkan. Periksa nilai, satuan, waktu, dan rincian rujukan.',
+    'primary_care_fact_applicability' => 'Data wajib tidak dapat ditandai tidak berlaku, dan data yang tidak berlaku tidak boleh berisi nilai.',
+    'primary_care_version_conflict' => 'Addendum lain ditandatangani pada saat yang sama. Muat ulang catatan lalu tandatangani lagi.',
+    'primary_care_already_signed' => 'Kunjungan ini sudah memiliki catatan layanan primer bertanda tangan. Buat addendum.',
 ];

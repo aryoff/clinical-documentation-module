@@ -149,6 +149,10 @@ class ClinicalDocumentationServiceProvider extends ServiceProvider
             \Modules\ClinicalDocumentation\Contracts\SignedSummaryContract::class,
             \Modules\ClinicalDocumentation\Services\SignedSummaryExport::class,
         );
+        $this->app->singleton(
+            \Modules\ClinicalDocumentation\Contracts\PrimaryCareFactsContract::class,
+            \Modules\ClinicalDocumentation\Services\PrimaryCareFacts::class,
+        );
         $this->app->scoped(
             HospitalRegistrationPort::class,
             CapabilityHospitalRegistration::class,

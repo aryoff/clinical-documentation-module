@@ -26,6 +26,7 @@ use Modules\ClinicalDocumentation\Models\ClinicalDocument;
 use Modules\ClinicalDocumentation\Models\ClinicalHandoff;
 use Modules\ClinicalDocumentation\Models\DiagnosisAssertion;
 use Modules\ClinicalDocumentation\Models\DiagnosticResultEvidence;
+use Modules\ClinicalDocumentation\Support\PrimaryCareProfile;
 use Modules\ClinicalDocumentation\Support\SummaryProfile;
 
 class ActiveClinicalRecordService implements ActiveClinicalRecordContract
@@ -48,6 +49,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         private readonly DiagnosisAssertionFactPublisher $facts,
         private readonly EmergencyAccessReviewPort $emergencyAccess,
         private readonly SignedSummaryRecords $summaries,
+        private readonly PrimaryCareRecords $primaryCare,
     ) {}
 
     public function chronologicalRecord(
@@ -208,7 +210,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             "status" => "draft",
             "author_id" => $actorId,
             "author_name" => $this->actorName($actorId),
-            "payload" => $payload,
+            "payload" => $this->primaryCare->withLineReferences($template, $payload),
             "encountered_at" => $this->clinicalTime($template, $command["encountered_at"] ?? null),
         ]);
 
@@ -250,6 +252,9 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         if (array_key_exists("encountered_at", $allowed)) {
             $allowed["encountered_at"] = $this->clinicalTime($document->template, $allowed["encountered_at"]);
         }
+        if (array_key_exists("payload", $allowed)) {
+            $allowed["payload"] = $this->primaryCare->withLineReferences($document->template, $allowed["payload"]);
+        }
         $document->fill($allowed)->save();
         $this->audit(
             "draft_updated",
@@ -290,6 +295,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             if (SummaryProfile::isSummary($document->template)) {
                 $this->summaries->sealDocument($document);
             }
+            $this->primaryCare->sealDocument($document);
             $this->audit(
                 "document_signed",
                 $actorId,
@@ -322,6 +328,8 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
         }
 
         $this->summaries->assertAddendum($document, $payload);
+        $payload = $this->primaryCare->withLineReferences($document->template, $payload);
+        $this->primaryCare->assertAddendum($document, $payload);
 
         $addendum = ClinicalAddendum::create([
             "document_id" => $document->id,
@@ -375,6 +383,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
                 ])
                 ->save();
             $this->summaries->sealAddendum($document, $addendum);
+            $this->primaryCare->sealAddendum($document, $addendum);
             $this->audit(
                 "addendum_signed",
                 $actorId,
@@ -1350,7 +1359,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
     }
 
     /**
-     * A summary exports its clinical time as an instant, so a stated offset is converted to the application's timezone
+     * A summary or primary-care record exports its clinical time as an instant, so a stated offset is converted to the application's timezone
      * instead of being dropped on write. Other documents keep the stated wall time, which their chronology is ordered by.
      */
     private function clinicalTime(string $template, mixed $stated): mixed
@@ -1359,7 +1368,7 @@ class ActiveClinicalRecordService implements ActiveClinicalRecordContract
             return now();
         }
 
-        return SummaryProfile::isSummary($template)
+        return SummaryProfile::isSummary($template) || PrimaryCareProfile::isRecord($template)
             ? Carbon::parse($stated)->setTimezone((string) config("app.timezone"))
             : $stated;
     }

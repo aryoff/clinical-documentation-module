@@ -97,6 +97,9 @@ An optional public reference from a Billable Service Fact, prescription, or anci
 **Resume Medis**:
 The signed summary of one care episode, a Clinical Document whose typed sections cite the exact source versions behind them. A section is either inapplicable or applicable; an applicable section with nothing cited is missing evidence, which holds reporting and never blocks care. Version 1 is the signed document and each signed addendum is the next version.
 
+**Primary-Care Record**:
+The Clinical Document in which a clinician states one primary-care visit's facts and decisions: observations with their units, treatment, procedures and the referral decision. A fact is either inapplicable or applicable; an applicable fact with no value is missing. Version 1 is the signed document and each signed addendum is the next version. Diagnoses stay Diagnosis Assertions.
+
 **Inpatient Discharge Summary**:
 The Clinical Document authored against the `inpatient-discharge-summary` template when a ward sends a patient home. It is a Clinical Document like any other — signed once, corrected only by addendum — and what makes it a discharge summary is the template it is bound to and the required elements that template names.
 

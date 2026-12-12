@@ -41,7 +41,9 @@ use Modules\ClinicalDocumentation\Http\Requests\ViewPresentedExternalEvidenceFil
 use Modules\ClinicalDocumentation\Models\ClinicalAuditEvent;
 use Modules\ClinicalDocumentation\Models\ClinicalDocument;
 use Modules\ClinicalDocumentation\Services\PresentedExternalEvidenceService;
+use Modules\ClinicalDocumentation\Services\PrimaryCareRecords;
 use Modules\ClinicalDocumentation\Services\SignedSummaryRecords;
+use Modules\ClinicalDocumentation\Support\PrimaryCareProfile;
 use Modules\ClinicalDocumentation\Support\SummaryProfile;
 
 class ClinicalDocumentationController extends Controller
@@ -59,6 +61,7 @@ class ClinicalDocumentationController extends Controller
         private readonly PresentedExternalEvidenceService $externalEvidence,
         private readonly FileVaultService $files,
         private readonly SignedSummaryRecords $summaries,
+        private readonly PrimaryCareRecords $primaryCare,
     ) {}
 
     public function createPresentedExternalEvidence(
@@ -202,14 +205,17 @@ class ClinicalDocumentationController extends Controller
                 );
         }
 
+        // Only an outpatient visit's handoff offers its Resume Medis and primary-care record.
+        $outpatient = Str::isUuid($request->query("handoff_id")) && ClinicalHandoff::query()
+            ->whereKey($request->query("handoff_id"))
+            ->where("recipient_id", (string) $request->user()->id)
+            ->where("source_owner", "outpatient")
+            ->exists();
+
         return Inertia::render("ClinicalDocumentation::Create", [
             "handoffId" => $request->query("handoff_id"),
-            // Only an outpatient visit's handoff offers its Resume Medis.
-            "resumeMedisTemplate" => Str::isUuid($request->query("handoff_id")) && ClinicalHandoff::query()
-                ->whereKey($request->query("handoff_id"))
-                ->where("recipient_id", (string) $request->user()->id)
-                ->where("source_owner", "outpatient")
-                ->exists() ? SummaryProfile::OUTPATIENT_TEMPLATE : null,
+            "resumeMedisTemplate" => $outpatient ? SummaryProfile::OUTPATIENT_TEMPLATE : null,
+            "primaryCareTemplate" => $outpatient ? PrimaryCareProfile::OUTPATIENT_TEMPLATE : null,
         ]);
     }
 
@@ -266,6 +272,10 @@ class ClinicalDocumentationController extends Controller
             "summaryEditor" => $isAuthor && $document["status"] === "signed"
                 ? $this->summaries->editor(ClinicalDocument::query()->findOrFail($id), $request->user())
                 : null,
+            "isPrimaryCareRecord" => PrimaryCareProfile::isRecord((string) $document["template"]),
+            "primaryCareEditor" => $isAuthor && $document["status"] === "signed"
+                ? $this->primaryCare->editor(ClinicalDocument::query()->findOrFail($id))
+                : null,
             "careHistoryHref" => $this->careHistoryHref($request, (string) $document["handoff_id"]),
             "immutabilityNotice" => $request
                 ->session()
@@ -299,6 +309,7 @@ class ClinicalDocumentationController extends Controller
         return Inertia::render("ClinicalDocumentation::Edit", [
             "document" => $document,
             "summaryEditor" => $this->summaries->editor($document, $request->user()),
+            "primaryCareEditor" => $this->primaryCare->editor($document),
             "careHistoryHref" => $this->careHistoryHref($request, $document->handoff_id),
             "presentedExternalEvidence" => $this->externalEvidence->unreviewedForDocument(
                 $document,

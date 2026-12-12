@@ -9,13 +9,13 @@ import { useModuleT } from "@/hooks/useModuleT";
 import { type SummaryEditorProps, SummarySections, type SummarySectionState, sectionValues } from "./SummarySections";
 
 /** A datetime-local input takes local wall time without an offset. */
-const localInput = (iso: string): string => {
+export const localInput = (iso: string): string => {
     const date = new Date(iso);
 
     return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-const Errors = ({ errors }: { errors: Record<string, string> }) => <>
+export const Errors = ({ errors }: { errors: Record<string, string> }) => <>
     {Object.values(errors).map((error) => <p key={error} className={"text-sm text-destructive"}>{error}</p>)}
 </>;
 

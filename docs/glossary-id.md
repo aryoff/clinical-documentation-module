@@ -18,6 +18,8 @@ Preferred Indonesian wording for the ClinicalDocumentation UI. `provisional` ter
 | Diagnostic Result Evidence | Bukti Hasil Diagnostik | — | provisional | — |
 | Coding Abstract | Abstrak Pengodean | — | provisional | — |
 | Outpatient Resume Medis (signed summary) | Resume Medis Rawat Jalan | Ringkasan Pulang (rawat inap berbeda) | provisional | — |
+| Primary-Care Record | Catatan Kunjungan Layanan Primer | — | provisional | — |
+| Referral decision | Keputusan rujukan | — | provisional | — |
 | Presented external evidence | Bukti eksternal yang dibawa pasien | — | provisional | — |
 | Custody (of evidence) | Penyimpanan (bukti) | Kustodi | provisional | — |
 | Access audit | Audit akses | — | provisional | — |

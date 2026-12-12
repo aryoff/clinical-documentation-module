@@ -15,6 +15,7 @@ import { type DiagnosisLineage, DiagnosisLineageView, selectClasses } from "../C
 import { useModuleT } from "@/hooks/useModuleT";
 import { SummaryCorrection } from "../Components/SummaryForms";
 import type { SummaryEditorProps } from "../Components/SummarySections";
+import { PrimaryCareCorrection, type PrimaryCareEditorProps } from "../Components/PrimaryCareForms";
 
 const openAddendumPanel = "clinicaldocumentation:open-addendum-panel";
 
@@ -35,6 +36,8 @@ type ShowProps = {
     careHistoryHref?: string | null;
     isSummary?: boolean;
     summaryEditor?: SummaryEditorProps | null;
+    isPrimaryCareRecord?: boolean;
+    primaryCareEditor?: PrimaryCareEditorProps | null;
     diagnoses: DiagnosisLineage;
 };
 
@@ -182,11 +185,11 @@ const AddendumActionBar = ({ document }: Pick<ShowProps, "document">) => {
 const ShowLayout = ({
   page,
   document,
-  isSummary,
+  isSectioned,
 }: {
   page: ReactNode;
   document: Document;
-  isSummary?: boolean;
+  isSectioned?: boolean;
 }) => {
     const panel = useRef<ActionBarHandle>(null);
 
@@ -201,16 +204,17 @@ const ShowLayout = ({
     // Reading a signed document and amending one are separate authorities, and
     // Break-Glass buys a read and never a write. Without the amend route the
     // panel has nothing to offer, so the ActionBar is not fitted at all.
-    // A summary is corrected section by section on the page, so it gets no free-form panel either.
-    const canAmend = !isSummary && route().has("clinicaldocumentation.amend");
+    // A summary or primary-care record is corrected field by field on the page, so it gets no free-form panel either.
+    const canAmend = !isSectioned && route().has("clinicaldocumentation.amend");
 
     return <AuthenticatedLayout header={(t) => t("show.clinical_document")}>
         <Content actionBar={canAmend ? <AddendumActionBar document={document} /> : undefined} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
-const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses, isSummary, summaryEditor }: ShowProps) => {
+const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, careHistoryHref, diagnoses, isSummary, summaryEditor, isPrimaryCareRecord, primaryCareEditor }: ShowProps) => {
   const { t } = useModuleT();
+  const isSectioned = isSummary || isPrimaryCareRecord;
   return <>
     <Head title={t("show.clinical_document")} />
     {immutabilityNotice && <Alert className={"mb-6"}>
@@ -218,7 +222,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
         <AlertTitle>{immutabilityNotice}</AlertTitle>
         <AlertDescription>
             {t("show.signed_source_notice")}
-            {!isSummary && route().has("clinicaldocumentation.amend") && <Button className={"mt-3"} onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.record_an_addendum_instead")}</Button>}
+            {!isSectioned && route().has("clinicaldocumentation.amend") && <Button className={"mt-3"} onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.record_an_addendum_instead")}</Button>}
         </AlertDescription>
     </Alert>}
     <div className={"mb-6 flex flex-wrap items-center justify-between gap-3"}>
@@ -235,7 +239,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
             {route().has("clinicaldocumentation.diagnoses.index") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.diagnoses.index", diagnoses.patient_id)}>{t("show.diagnosis_history")}</Link>
             </Button>}
-            {!isSummary && route().has("clinicaldocumentation.amend") && <Button onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.add_addendum")}</Button>}
+            {!isSectioned && route().has("clinicaldocumentation.amend") && <Button onClick={() => window.dispatchEvent(new Event(openAddendumPanel))}>{t("show.add_addendum")}</Button>}
         </div>
     </div>
     <Card>
@@ -251,6 +255,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
         <CardContent><pre className={"overflow-auto rounded-md border bg-muted/40 p-4 text-sm"}>{JSON.stringify(document.payload, null, 2)}</pre></CardContent>
     </Card>
     {summaryEditor && route().has("clinicaldocumentation.amend") && <SummaryCorrection documentId={document.document_id} editor={summaryEditor} />}
+    {primaryCareEditor && route().has("clinicaldocumentation.amend") && <PrimaryCareCorrection key={JSON.stringify(primaryCareEditor)} documentId={document.document_id} editor={primaryCareEditor} />}
     <DiagnosisPanel document={document} diagnoses={diagnoses} canAssert={canAssertDiagnosis === true && route().has("clinicaldocumentation.diagnoses.assert")} />
     <div className={"mt-4 grid gap-4 md:grid-cols-2"}>
         <Card><CardHeader><ShieldCheck className={"size-5 text-primary"} /><CardTitle className={"text-base"}>{t("show.immutable_source")}</CardTitle><CardDescription>{t("show.access_emergency_use_and")}</CardDescription></CardHeader></Card>
@@ -262,7 +267,7 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, ca
 Show.layout = (page: ReactNode) => {
     const props = ((page as { props?: ShowProps }).props ?? page) as ShowProps;
 
-    return <ShowLayout page={page} document={props.document} isSummary={props.isSummary} />;
+    return <ShowLayout page={page} document={props.document} isSectioned={props.isSummary || props.isPrimaryCareRecord} />;
 };
 
 export default Show;

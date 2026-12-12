@@ -124,6 +124,15 @@ clinical-documentation-module#18. This module decides who may launch an external
 - `SummaryEvidence` decides what may be cited; results it cites are protected from retention destruction.
 - **Permission coverage exception**: `clinicaldocumentation.summary.export` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/SignedSummaryContractTest.php`.
 
+## Primary-care record
+
+- **Capability** `clinicaldocumentation.primary-care-facts` (`PrimaryCareFactsContract`), spec in `contracts/clinicaldocumentation.primary-care-facts/v1/contract.md`. Outpatient only; the fact vocabulary, types and units are `PrimaryCareProfile::FACTS`.
+- The record is a Clinical Document (`outpatient-primary-care-record`) whose `payload.facts` state the visit's observations, treatment, procedures and referral decision. Signing it, or an addendum, records a version in `cd_primary_care_versions` (insert-only, attribution only, never refiled, like `cd_signed_summary_versions`). An addendum restates only the facts it changes, and at least one. One record per visit.
+- A missing fact never blocks a signature; a malformed one does. Which facts an operation requires is the consumer's rule.
+- Diagnoses are not restated here: the capability returns assertion references for `diagnosis-replay`.
+- Procedure `line_id` is the line's stable reference; the server assigns a missing one, so editors must send it back.
+- **Permission coverage exception**: `clinicaldocumentation.primary-care.export` has no HTTP route; both outcomes are exercised through the capability in `tests/Contract/PrimaryCareFactsContractTest.php`.
+
 ## Claim coding evidence
 
 - **Capability** `clinicaldocumentation.claim-coding-evidence` (`ClaimCodingEvidenceContract`), spec in `contracts/clinicaldocumentation.claim-coding-evidence/v1/contract.md`.
@@ -167,7 +176,7 @@ This module makes extensive use of `module.json` for system integration:
 - **Frontend Tests**: `npx vitest run Modules/ClinicalDocumentation/resources/assets/js`
 - **Browser Journey**: `./vendor/bin/sail vendor/bin/pest --configuration=phpunit.dusk.xml --group=clinical-authoring` — select by group, not by path; a path argument matches nothing against that configuration's suites.
 - **Permission coverage**: every string in `module.json` `permissions` is exercised at the HTTP boundary in both outcomes by `tests/Feature/ClinicalDocumentationAuthorizationTest.php`. Adding a permission means adding its authorized and its denied test there.
-- **Permission exception**: `clinicaldocumentation.coding.read`, `clinicaldocumentation.diagnosis.replay` and `clinicaldocumentation.summary.export` have no HTTP route; see "Claim coding evidence", "Diagnosis replay" and "Signed summary" above for how they are covered.
+- **Permission exception**: `clinicaldocumentation.coding.read`, `clinicaldocumentation.diagnosis.replay`, `clinicaldocumentation.summary.export` and `clinicaldocumentation.primary-care.export` have no HTTP route; see "Claim coding evidence", "Diagnosis replay", "Signed summary" and "Primary-care record" above for how they are covered.
 - **Authoring needs a handoff**: no care context accepts a Clinical Handoff through its own UI yet, so tests accept one through `ActiveClinicalRecordContract::acceptHandoff()` before driving the authoring routes.
 
 ## Emergency Access (Break Glass)

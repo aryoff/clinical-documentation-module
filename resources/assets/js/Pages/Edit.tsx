@@ -13,11 +13,12 @@ import { useModuleT } from "@/hooks/useModuleT";
 import { joinParts } from "../Support/ids";
 import { SummaryDraft } from "../Components/SummaryForms";
 import type { SummaryEditorProps } from "../Components/SummarySections";
+import { PrimaryCareDraft, type PrimaryCareEditorProps } from "../Components/PrimaryCareForms";
 
 type Document = { id: string; payload: Record<string, unknown>; encountered_at: string };
 type PresentedExternalEvidence = { id: string; claim: string; staged_by_name: string; staged_at: string; original_filename: string | null; file_url: string; can_open_file: boolean };
 type ReviewedExternalEvidence = PresentedExternalEvidence & { incorporated: boolean };
-type EditProps = { summaryEditor?: SummaryEditorProps | null; careHistoryHref?: string | null; document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
+type EditProps = { summaryEditor?: SummaryEditorProps | null; primaryCareEditor?: PrimaryCareEditorProps | null; careHistoryHref?: string | null; document: Document; presentedExternalEvidence: PresentedExternalEvidence[]; reviewedExternalEvidence: ReviewedExternalEvidence[]; presentedExternalEvidenceIncorporated: boolean; clinicalDocumentDraftUpdated: boolean };
 type ClinicalDocumentForm = { payload: Record<string, any>; encountered_at: string };
 
 const EditActionBar = ({ document }: { document: Document }) => {
@@ -75,22 +76,22 @@ const EditActionBar = ({ document }: { document: Document }) => {
 const EditLayout = ({
   page,
   document,
-  isSummary,
+  isSectioned,
 }: {
   page: ReactNode;
   document: Document;
-  isSummary: boolean;
+  isSectioned: boolean;
 }) => {
     const panel = useRef<ActionBarHandle>(null);
 
     return <AuthenticatedLayout header={(t) => t("edit.edit_clinical_draft")}>
-        {!isSummary && <ExpandActionBarWhenReady panel={panel} />}
-        {/* A Resume Medis is edited section by section on the page, never as JSON. */}
-        <Content actionBar={isSummary ? undefined : <EditActionBar document={document} />} actionBarRef={panel}>{page}</Content>
+        {!isSectioned && <ExpandActionBarWhenReady panel={panel} />}
+        {/* A Resume Medis and a primary-care record are edited field by field on the page, never as JSON. */}
+        <Content actionBar={isSectioned ? undefined : <EditActionBar document={document} />} actionBarRef={panel}>{page}</Content>
     </AuthenticatedLayout>;
 };
 
-const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated, careHistoryHref, summaryEditor }: EditProps) => {
+const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, presentedExternalEvidenceIncorporated, clinicalDocumentDraftUpdated, careHistoryHref, summaryEditor, primaryCareEditor }: EditProps) => {
   const { t } = useModuleT();
   return <>
     <Head title={t("edit.edit_clinical_draft")} />
@@ -105,6 +106,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, p
     {clinicalDocumentDraftUpdated && <p className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"clinical-draft-updated"}>{t("edit.draft_saved")}</p>}
     <div className={"space-y-6"}>
         {summaryEditor && <SummaryDraft document={document} editor={summaryEditor} />}
+        {primaryCareEditor && <PrimaryCareDraft key={JSON.stringify(primaryCareEditor)} document={document} editor={primaryCareEditor} />}
         <Card>
             <CardHeader>
                 <FilePenLine className={"size-5 text-primary"} />
@@ -135,7 +137,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence, p
 Edit.layout = (page: ReactNode) => {
     const props = ((page as { props?: EditProps }).props ?? page) as EditProps;
 
-    return <EditLayout page={page} document={props.document} isSummary={Boolean(props.summaryEditor)} />;
+    return <EditLayout page={page} document={props.document} isSectioned={Boolean(props.summaryEditor || props.primaryCareEditor)} />;
 };
 
 export default Edit;
