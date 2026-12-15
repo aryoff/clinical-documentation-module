@@ -244,7 +244,9 @@ class ClinicalDocumentationWorkflowTest extends TestCase
 
         $this->actingAs($responder)
             ->get(route('clinicaldocumentation.show', $signed['document_id']))
-            ->assertRedirect(route('clinicaldocumentation.break-glass.create', $signed['document_id']));
+            ->assertRedirect(route('clinicaldocumentation.break-glass.create', $signed['document_id']))
+            ->assertSessionMissing('error')
+            ->assertToast('You have no treatment relationship with this record. Emergency access requires a reasoned Break-Glass.', 'error');
 
         $this->assertDatabaseMissing('cd_clinical_audit_events', ['action' => 'break_glass_read']);
     }

@@ -390,7 +390,8 @@ class ClinicalDocumentationAuthorizationTest extends TestCase
 
         $this->actingAs($this->clinician)
             ->post(route('clinicaldocumentation.archive', $signed['document_id']))
-            ->assertRedirect(route('clinicaldocumentation.show', $signed['document_id']));
+            ->assertRedirect(route('clinicaldocumentation.show', $signed['document_id']))
+            ->assertSessionMissing('success');
 
         $this->assertDatabaseHas('cd_archive_packages', [
             'document_id' => $signed['document_id'],
@@ -480,7 +481,9 @@ class ClinicalDocumentationAuthorizationTest extends TestCase
 
         $this->actingAs($this->clinician)
             ->post(route('clinicaldocumentation.diagnoses.assert', $signed['document_id']), $this->diagnosisCommand())
-            ->assertRedirect(route('clinicaldocumentation.show', $signed['document_id']));
+            ->assertRedirect(route('clinicaldocumentation.show', $signed['document_id']))
+            ->assertSessionMissing('success')
+            ->assertToast('Diagnosis J06.9 recorded as initial revision 1.', 'success');
 
         $this->assertDatabaseHas('cd_diagnosis_assertions', [
             'document_id' => $signed['document_id'],

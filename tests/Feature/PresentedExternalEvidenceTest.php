@@ -20,6 +20,7 @@ use Modules\HospitalCore\Contracts\HospitalRegistrationContract;
 use Modules\HospitalCore\Models\Department;
 use Modules\HospitalCore\Models\Patient;
 use Modules\HospitalCore\Models\PatientGroup;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -60,7 +61,10 @@ class PresentedExternalEvidenceTest extends TestCase
             ])
             ->assertRedirect(route('clinicaldocumentation.presented-external-evidence.create', [
                 'registration_id' => $registration['registration_id'],
-            ]));
+            ]))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertToast('Presented external evidence staged for clinician review.', 'success');
 
         $evidence = PresentedExternalEvidence::query()->sole();
         $file = FileVault::query()->findOrFail($evidence->file_vault_id);
@@ -232,7 +236,10 @@ class PresentedExternalEvidenceTest extends TestCase
             ->post(route('clinicaldocumentation.presented-external-evidence.review', $evidence->id), [
                 'document_id' => $document->id,
             ])
-            ->assertRedirect(route('clinicaldocumentation.edit', $document->id));
+            ->assertRedirect(route('clinicaldocumentation.edit', $document->id))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertToast('Presented external evidence reviewed during clinical authoring.', 'success');
 
         $this->actingAs($clinician)
             ->get(route('clinicaldocumentation.edit', $document->id))
@@ -257,7 +264,10 @@ class PresentedExternalEvidenceTest extends TestCase
             ->post(route('clinicaldocumentation.presented-external-evidence.incorporate', $evidence->id), [
                 'document_id' => $document->id,
             ])
-            ->assertRedirect(route('clinicaldocumentation.edit', $document->id));
+            ->assertRedirect(route('clinicaldocumentation.edit', $document->id))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertToast('Incorporation decision recorded during clinical authoring.', 'success');
 
         $this->assertDatabaseHas('cd_clinical_audit_events', [
             'action' => 'external_evidence_incorporated',
@@ -299,6 +309,83 @@ class PresentedExternalEvidenceTest extends TestCase
                 'document_id' => (string) fake()->uuid(),
             ])
             ->assertForbidden();
+    }
+
+    #[TestWith([
+        'en',
+        'Presented external evidence staged for clinician review.',
+        'Presented external evidence reviewed during clinical authoring.',
+        'Incorporation decision recorded during clinical authoring.',
+    ])]
+    #[TestWith([
+        'id',
+        'Bukti eksternal yang dibawa pasien diunggah untuk ditinjau klinisi.',
+        'Bukti eksternal yang dibawa pasien ditinjau saat penyusunan klinis.',
+        'Keputusan penggabungan dicatat saat penyusunan klinis.',
+    ])]
+    public function test_presented_external_evidence_flashes_localized_success_toasts(
+        string $locale,
+        string $expected_staged,
+        string $expected_reviewed,
+        string $expected_incorporated,
+    ): void {
+        $stager = $this->userWithPermission('clinicaldocumentation.records.stage-external-evidence');
+        $clinician = User::factory()->create();
+        $this->grantClinicalAbility($clinician, 'clinicaldocumentation.documents.author');
+        $registration = $this->activeRegistration($stager);
+
+        $this->actingAs($stager)
+            ->withLocale($locale)
+            ->post(route('clinicaldocumentation.presented-external-evidence.store'), [
+                'registration_id' => $registration['registration_id'],
+                'claim' => 'External laboratory report from Puskesmas X.',
+                'file' => UploadedFile::fake()->create('external-result.pdf', 20, 'application/pdf'),
+            ])
+            ->assertRedirect(route('clinicaldocumentation.presented-external-evidence.create', [
+                'registration_id' => $registration['registration_id'],
+            ]))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertToast($expected_staged, 'success');
+
+        $evidence = PresentedExternalEvidence::query()->sole();
+        $records = app(ActiveClinicalRecordContract::class);
+        $handoff = $records->acceptHandoff([
+            'registration_id' => $registration['registration_id'],
+            'patient_id' => $registration['patient_id'],
+            'source_owner' => 'outpatient',
+            'source_reference_id' => (string) fake()->uuid(),
+            'recipient_id' => (string) $clinician->id,
+            'accepted_by' => (string) $clinician->id,
+        ]);
+        $document_id = $records->createDraft([
+            'handoff_id' => $handoff['handoff_id'],
+            'template' => 'soap',
+            'template_version' => '1.0.0',
+            'encountered_at' => now()->toAtomString(),
+            'payload' => ['subjective' => 'Patient presented an outside report.'],
+        ], (string) $clinician->id)['document_id'];
+
+        $this->actingAs($clinician)
+            ->withLocale($locale)
+            ->post(route('clinicaldocumentation.presented-external-evidence.review', $evidence->id), [
+                'document_id' => $document_id,
+            ])
+            ->assertRedirect(route('clinicaldocumentation.edit', $document_id))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertToast($expected_reviewed, 'success');
+
+        $this->actingAs($clinician)
+            ->withLocale($locale)
+            ->post(route('clinicaldocumentation.presented-external-evidence.incorporate', $evidence->id), [
+                'document_id' => $document_id,
+            ])
+            ->assertRedirect(route('clinicaldocumentation.edit', $document_id))
+            ->assertSessionMissing('success')
+            ->assertSessionMissing('error')
+            ->assertSessionHas('presentedExternalEvidenceIncorporated', true)
+            ->assertToast($expected_incorporated, 'success');
     }
 
     private function userWithPermission(string $permission): User

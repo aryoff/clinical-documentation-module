@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use InertiaUI\Notifications\Toast;
 use Modules\ClinicalDocumentation\Contracts\ActiveClinicalRecordContract;
 use Modules\ClinicalDocumentation\Http\Requests\AmendClinicalDocumentRequest;
 use Modules\ClinicalDocumentation\Http\Requests\ViewActiveClinicalRecordRequest;
@@ -95,9 +96,10 @@ class ClinicalDocumentationController extends Controller
                     "registration_id" => $registrationId,
                 ],
             )
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.evidence_staged"),
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.evidence_staged"),
+                ),
             );
     }
 
@@ -110,9 +112,10 @@ class ClinicalDocumentationController extends Controller
 
         return redirect()
             ->route("clinicaldocumentation.edit", $documentId)
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.evidence_reviewed"),
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.evidence_reviewed"),
+                ),
             );
     }
 
@@ -129,9 +132,12 @@ class ClinicalDocumentationController extends Controller
 
         return redirect()
             ->route("clinicaldocumentation.edit", $documentId)
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.incorporation_recorded"),
+            ->toast(
+                Toast::success(
+                    __(
+                        "clinicaldocumentation::messages.incorporation_recorded",
+                    ),
+                ),
             )
             ->with("presentedExternalEvidenceIncorporated", true);
     }
@@ -190,9 +196,10 @@ class ClinicalDocumentationController extends Controller
         if (!$request->query("handoff_id")) {
             return redirect()
                 ->route("clinicaldocumentation.index")
-                ->with(
-                    "error",
-                    __("clinicaldocumentation::messages.handoff_required"),
+                ->toast(
+                    Toast::error(
+                        __("clinicaldocumentation::messages.handoff_required"),
+                    ),
                 );
         }
 
@@ -212,7 +219,11 @@ class ClinicalDocumentationController extends Controller
 
         return redirect()
             ->route("clinicaldocumentation.edit", $document["document_id"])
-            ->with("success", __("clinicaldocumentation::messages.draft_created"));
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.draft_created"),
+                ),
+            );
     }
 
     public function show(
@@ -232,9 +243,12 @@ class ClinicalDocumentationController extends Controller
             if ($this->mayBreakGlassOn($request, $id)) {
                 return redirect()
                     ->route("clinicaldocumentation.break-glass.create", $id)
-                    ->with(
-                        "error",
-                        __("clinicaldocumentation::messages.no_relationship_break_glass"),
+                    ->toast(
+                        Toast::error(
+                            __(
+                                "clinicaldocumentation::messages.no_relationship_break_glass",
+                            ),
+                        ),
                     );
             }
 
@@ -318,7 +332,11 @@ class ClinicalDocumentationController extends Controller
         );
 
         return back()
-            ->with("success", __("clinicaldocumentation::messages.draft_updated"))
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.draft_updated"),
+                ),
+            )
             ->with("clinicalDocumentDraftUpdated", true);
     }
 
@@ -338,8 +356,9 @@ class ClinicalDocumentationController extends Controller
         }
         if ($document->payload === []) {
             return back()->withErrors([
-                "payload" =>
-                    __("clinicaldocumentation::messages.cannot_sign_empty"),
+                "payload" => __(
+                    "clinicaldocumentation::messages.cannot_sign_empty",
+                ),
             ]);
         }
 
@@ -347,7 +366,11 @@ class ClinicalDocumentationController extends Controller
 
         return redirect()
             ->route("clinicaldocumentation.show", $id)
-            ->with("success", __("clinicaldocumentation::messages.document_signed"));
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.document_signed"),
+                ),
+            );
     }
 
     public function amend(
@@ -367,9 +390,10 @@ class ClinicalDocumentationController extends Controller
 
         return redirect()
             ->route("clinicaldocumentation.show", $id)
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.addendum_signed"),
+            ->toast(
+                Toast::success(
+                    __("clinicaldocumentation::messages.addendum_signed"),
+                ),
             );
     }
 
@@ -426,12 +450,16 @@ class ClinicalDocumentationController extends Controller
             (string) $request->user()->id,
         );
 
-        return redirect()
-            ->route("clinicaldocumentation.show", $id)
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.archive_requested", ['state' => __("clinicaldocumentation::messages.custody_state_" . $package["custody_state"])]),
-            );
+        return redirect()->route("clinicaldocumentation.show", $id)->toast(
+            Toast::success(
+                __("clinicaldocumentation::messages.archive_requested", [
+                    "state" => __(
+                        "clinicaldocumentation::messages.custody_state_" .
+                            $package["custody_state"],
+                    ),
+                ]),
+            ),
+        );
     }
 
     public function assertDiagnosis(
@@ -450,15 +478,23 @@ class ClinicalDocumentationController extends Controller
                 (string) $request->user()->id,
             );
         } catch (\LogicException $exception) {
-            return back()->withErrors(["code" => app(UserFacingErrors::class)->message($exception)]);
+            return back()->withErrors([
+                "code" => app(UserFacingErrors::class)->message($exception),
+            ]);
         }
 
-        return redirect()
-            ->route("clinicaldocumentation.show", $id)
-            ->with(
-                "success",
-                __("clinicaldocumentation::messages.diagnosis_recorded", ['code' => $assertion["code"], 'type' => __("clinicaldocumentation::messages.assertion_type_" . $assertion["assertion_type"]), 'revision' => $assertion["revision"]]),
-            );
+        return redirect()->route("clinicaldocumentation.show", $id)->toast(
+            Toast::success(
+                __("clinicaldocumentation::messages.diagnosis_recorded", [
+                    "code" => $assertion["code"],
+                    "type" => __(
+                        "clinicaldocumentation::messages.assertion_type_" .
+                            $assertion["assertion_type"],
+                    ),
+                    "revision" => $assertion["revision"],
+                ]),
+            ),
+        );
     }
 
     public function diagnoses(
