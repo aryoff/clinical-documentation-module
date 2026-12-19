@@ -60,7 +60,7 @@ Route::middleware(["web", "auth"])->group(function () {
             Route::post("/clinical-documentation/presented-external-evidence", [
                 ClinicalDocumentationController::class,
                 "storePresentedExternalEvidence",
-            ])->name("clinicaldocumentation.presented-external-evidence.store");
+            ])->name("clinicaldocumentation.presented-external-evidence.store")->multipart();
 
             Route::post(
                 "/clinical-documentation/presented-external-evidence/{id}/review",
