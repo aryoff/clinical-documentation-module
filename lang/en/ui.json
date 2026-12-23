@@ -107,7 +107,6 @@
     "edit.continue_authoring": "Continue authoring",
     "edit.draft_protection": "Draft protection",
     "edit.draft_protection_note": "Only you can update this draft. Its recorded encounter time remains :time.",
-    "edit.draft_saved": "Draft saved.",
     "edit.drafts_remain_private_to": "Drafts remain private to their author. Signing locks this source document permanently; later clarification is a separate addendum.",
     "edit.edit_clinical_draft": "Edit clinical draft",
     "edit.evidence_review_recorded_decide": "Evidence review recorded. Decide explicitly what, if anything, to incorporate into this draft.",
