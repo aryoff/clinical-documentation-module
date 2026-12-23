@@ -138,8 +138,7 @@ class ClinicalDocumentationController extends Controller
                         "clinicaldocumentation::messages.incorporation_recorded",
                     ),
                 ),
-            )
-            ->with("presentedExternalEvidenceIncorporated", true);
+            );
     }
 
     public function filePresentedExternalEvidence(
@@ -302,12 +301,6 @@ class ClinicalDocumentationController extends Controller
                 $document,
                 $request->user(),
             ),
-            "presentedExternalEvidenceIncorporated" => $request
-                ->session()
-                ->pull("presentedExternalEvidenceIncorporated", false),
-            "clinicalDocumentDraftUpdated" => $request
-                ->session()
-                ->pull("clinicalDocumentDraftUpdated", false),
         ]);
     }
 
@@ -336,8 +329,7 @@ class ClinicalDocumentationController extends Controller
                 Toast::success(
                     __("clinicaldocumentation::messages.draft_updated"),
                 ),
-            )
-            ->with("clinicalDocumentDraftUpdated", true);
+            );
     }
 
     public function submit(

@@ -115,7 +115,7 @@ class ToastLocalizationTest extends TestCase
             )
             ->assertSessionMissing("success")
             ->assertSessionMissing("error")
-            ->assertSessionHas("clinicalDocumentDraftUpdated", true)
+            ->assertSessionMissing("clinicalDocumentDraftUpdated")
             ->assertToast($expected_message, "success");
     }
 

@@ -282,7 +282,7 @@ class PresentedExternalEvidenceTest extends TestCase
                 ->missing('presentedExternalEvidence.0')
                 ->has('reviewedExternalEvidence', 1)
                 ->where('reviewedExternalEvidence.0.incorporated', true)
-                ->where('presentedExternalEvidenceIncorporated', true)
+                ->missing('presentedExternalEvidenceIncorporated')
             );
 
         $this->assertInstanceOf(PresentedExternalEvidenceReview::class, $evidence->refresh()->reviews()->sole());
@@ -384,7 +384,7 @@ class PresentedExternalEvidenceTest extends TestCase
             ->assertRedirect(route('clinicaldocumentation.edit', $document_id))
             ->assertSessionMissing('success')
             ->assertSessionMissing('error')
-            ->assertSessionHas('presentedExternalEvidenceIncorporated', true)
+            ->assertSessionMissing('presentedExternalEvidenceIncorporated')
             ->assertToast($expected_incorporated, 'success');
     }
 
