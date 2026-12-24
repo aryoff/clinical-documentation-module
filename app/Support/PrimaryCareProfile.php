@@ -74,7 +74,8 @@ final class PrimaryCareProfile
             $fact = ['applicability' => 'applicable', 'value' => null, 'observed_at' => null, 'note' => null, 'stated_in' => null];
             foreach ($payloads as $position => $payload) {
                 $entry = (array) ($payload[$key] ?? []);
-                if (! isset($payload[$key]) || ! self::states($entry, $fact)) {
+                // The signed document also states the note it gives a missing fact; no addendum does.
+                if (! isset($payload[$key]) || ! (self::states($entry) || ($position === 0 && isset($entry['note'])))) {
                     continue;
                 }
                 $value = self::valueOf($entry);
@@ -96,22 +97,14 @@ final class PrimaryCareProfile
     }
 
     /**
-     * Whether an entry says anything about a fact as it stands. A value and `inapplicable` always do. `missing` states
-     * nothing against a signed value; on a fact without one it can still change its applicability or note.
+     * Whether an entry says anything about a fact as it stands: only a value or `inapplicable` does. A `missing` entry
+     * states nothing, whatever its note, so it never changes or revives the standing fact.
      *
      * @param  array<string, mixed>  $entry
-     * @param  array{applicability: string, value: mixed, note: ?string}  $standing
      */
-    public static function states(array $entry, array $standing): bool
+    public static function states(array $entry): bool
     {
-        if (self::valueOf($entry) !== null || ($entry['applicability'] ?? null) === 'inapplicable') {
-            return true;
-        }
-
-        return $standing['value'] === null && (
-            ($entry['applicability'] ?? $standing['applicability']) !== $standing['applicability']
-            || (array_key_exists('note', $entry) && $entry['note'] !== $standing['note'])
-        );
+        return self::valueOf($entry) !== null || ($entry['applicability'] ?? null) === 'inapplicable';
     }
 
     /** @param array<string, mixed> $entry */

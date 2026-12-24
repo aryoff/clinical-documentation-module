@@ -100,4 +100,20 @@ describe("primary-care record forms", () => {
             payload: { facts: { body_temperature: { applicability: "inapplicable", value: null, unit: "Cel", note: null } } },
         }), expect.anything());
     });
+
+    it("offers no correction for an entry with no value unless it marks the fact inapplicable", () => {
+        const signed: PrimaryCareEditorProps = {
+            facts: [
+                { ...blank, fact: "body_temperature", type: "quantity", required: false, unit: "Cel" },
+                { ...blank, fact: "referral", type: "referral", required: false, applicability: "inapplicable" },
+            ],
+        };
+        render(<PrimaryCareCorrection documentId={"doc-1"} editor={signed} />);
+        const submit = screen.getByRole("button", { name: "primary_care.sign_addendum" }) as HTMLButtonElement;
+
+        fireEvent.change(fact("referral").getByRole("combobox", { name: "primary_care.fact.referral primary_care.applicability" }), { target: { value: "applicable" } });
+        fireEvent.change(fact("referral").getByLabelText("primary_care.fact.referral primary_care.note"), { target: { value: "Reconsidering" } });
+        fireEvent.change(fact("body_temperature").getByLabelText("primary_care.fact.body_temperature primary_care.note"), { target: { value: "No thermometer" } });
+        expect(submit.disabled).toBe(true);
+    });
 });

@@ -201,6 +201,64 @@ class PrimaryCareFactsContractTest extends TestCase
         $this->assertSame([56, 2], [$after['body_weight']['value'], $after['body_weight']['stated_in_version']]);
     }
 
+    public function test_a_valueless_entry_never_revives_what_was_withdrawn(): void
+    {
+        $record = $this->draft([
+            'concern' => ['value' => 'Fever'],
+            'waist_circumference' => ['applicability' => 'inapplicable'],
+            'procedures' => ['value' => [['coding_system' => 'ICD-9-CM', 'code' => '89.7', 'display' => 'General examination']]],
+            'referral' => ['value' => ['category' => 'specialist', 'service' => ['display' => 'ENT'], 'planned_from' => '2026-03-07', 'reason' => 'Review']],
+        ]);
+        $this->sign($record)->assertSessionHasNoErrors();
+        $this->amend($record, ['facts' => [
+            'procedures' => ['applicability' => 'inapplicable'],
+            'referral' => ['applicability' => 'inapplicable'],
+        ]])->assertSessionHasNoErrors();
+        $withdrawn = collect($this->current()['record']['facts'])->keyBy('fact');
+        $nothing = [
+            'waist_circumference' => ['applicability' => 'applicable', 'value' => null, 'unit' => 'cm', 'note' => 'Tape found'],
+            'procedures' => ['applicability' => 'applicable', 'value' => [], 'note' => null],
+            'referral' => ['applicability' => 'applicable', 'value' => null, 'note' => 'Reconsidering'],
+        ];
+
+        foreach ($nothing as $fact => $entry) {
+            $this->amend($record, ['facts' => [$fact => $entry]])->assertSessionHasErrors('payload');
+        }
+        $this->assertDatabaseCount('cd_clinical_addenda', 1);
+        $this->amend($record, ['facts' => $nothing + ['body_weight' => ['value' => 56, 'unit' => 'kg']]])->assertSessionHasNoErrors();
+
+        $after = collect($this->current()['record']['facts'])->keyBy('fact');
+        foreach (array_keys($nothing) as $fact) {
+            $this->assertSame('inapplicable', $after[$fact]['applicability'], $fact);
+            $this->assertSame($withdrawn[$fact], $after[$fact], $fact);
+        }
+    }
+
+    public function test_a_note_only_addendum_entry_is_not_credited_to_a_missing_fact(): void
+    {
+        $record = $this->draft([
+            'concern' => ['value' => 'Fever'],
+            // A note the signed document itself gives a missing fact is part of version 1.
+            'body_height' => ['value' => null, 'unit' => 'cm', 'note' => 'No stadiometer'],
+        ]);
+        $this->sign($record)->assertSessionHasNoErrors();
+        $before = collect($this->export($record, 1)['record']['facts'])->keyBy('fact');
+        $this->assertSame(['No stadiometer', 1], [$before['body_height']['note'], $before['body_height']['stated_in_version']]);
+        $nothing = [
+            'body_height' => ['applicability' => 'applicable', 'value' => null, 'note' => null],
+            'body_weight' => ['note' => 'Scale broken'],
+        ];
+
+        $this->amend($record, ['facts' => $nothing])->assertSessionHasErrors('payload');
+        $this->assertDatabaseCount('cd_clinical_addenda', 0);
+        $this->amend($record, ['facts' => $nothing + ['history' => ['value' => 'Three days']]])->assertSessionHasNoErrors();
+
+        $after = collect($this->current()['record']['facts'])->keyBy('fact');
+        foreach (array_keys($nothing) as $fact) {
+            $this->assertSame($before[$fact], $after[$fact], $fact);
+        }
+    }
+
     public function test_the_wrong_scope_and_a_denied_purpose_disclose_nothing(): void
     {
         $record = $this->draft([]);

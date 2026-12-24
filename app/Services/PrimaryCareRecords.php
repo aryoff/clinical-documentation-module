@@ -105,8 +105,7 @@ final class PrimaryCareRecords
             throw $this->refusal('primary_care_facts_invalid');
         }
         $this->assertFacts($payload['facts']);
-        $standing = $this->standingFacts($document);
-        if (! collect($payload['facts'])->contains(fn (array $entry, string $key): bool => PrimaryCareProfile::states($entry, $standing[$key]))) {
+        if (! collect($payload['facts'])->contains(fn (array $entry): bool => PrimaryCareProfile::states($entry))) {
             throw $this->refusal('primary_care_addendum_states_nothing');
         }
     }

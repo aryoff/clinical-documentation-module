@@ -62,9 +62,8 @@ const lineResult = (result: Line["result"]) => {
 
 const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 
-/** Whether a correction says anything about the signed fact, by the provider's rule: an empty value never replaces a signed one. */
-const states = (signed: FactState, state: FactState): boolean => state.applicability === "inapplicable" || !isEmpty(state.value)
-    || (isEmpty(signed.value) && (state.applicability !== signed.applicability || state.note !== signed.note));
+/** Whether a correction says anything about the signed fact, by the provider's rule: only a value or `inapplicable` does. */
+const states = (state: FactState): boolean => state.applicability === "inapplicable" || !isEmpty(state.value);
 
 /** The stored form of one fact: an empty field is no value, never an empty string. */
 const factPayload = ({ type, unit }: PrimaryCareEditorFact, { applicability, value, observed_at, note }: FactState) => {
@@ -259,7 +258,7 @@ export const PrimaryCareCorrection = ({ documentId, editor }: { documentId: stri
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const signed = factValues(editor.facts);
-    const restated = editor.facts.filter(({ fact }) => changed.includes(fact) && states(signed[fact], values[fact]));
+    const restated = editor.facts.filter(({ fact }) => changed.includes(fact) && states(values[fact]));
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
