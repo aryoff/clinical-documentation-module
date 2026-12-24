@@ -150,6 +150,57 @@ class PrimaryCareFactsContractTest extends TestCase
         $this->assertSame(['inapplicable', null, null, 3], [$referral['applicability'], $referral['evidence'], $referral['value'], $referral['stated_in_version']]);
     }
 
+    public function test_a_correction_that_states_no_time_keeps_when_a_fact_was_observed_and_a_procedure_performed(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-03-05T10:00:00+00:00'));
+        $line = ['coding_system' => 'ICD-9-CM', 'code' => '89.7', 'display' => 'General examination'];
+        $record = $this->draft([
+            'body_temperature' => ['value' => 38.4, 'unit' => 'Cel', 'observed_at' => '2026-03-05T09:45:00+00:00'],
+            'procedures' => ['value' => [$line + ['performed_at' => '2026-03-05T09:50:00+00:00']]],
+        ], '2026-03-05T09:30:00+00:00');
+        $this->sign($record)->assertSessionHasNoErrors();
+        $lineId = collect($this->export($record, 1)['record']['facts'])->firstWhere('fact', 'procedures')['value'][0]['line_id'];
+
+        $this->amend($record, ['facts' => [
+            'body_temperature' => ['value' => 37.4, 'unit' => 'Cel'],
+            'procedures' => ['value' => [['line_id' => $lineId, 'display' => 'Physical examination'] + $line]],
+        ]])->assertSessionHasNoErrors();
+
+        $facts = collect($this->export($record, 2)['record']['facts'])->keyBy('fact');
+        $this->assertSame([37.4, '2026-03-05T09:45:00+00:00', 2], [$facts['body_temperature']['value'], $facts['body_temperature']['effective_at'], $facts['body_temperature']['stated_in_version']]);
+        $this->assertSame(['Physical examination', '2026-03-05T09:50:00+00:00'], [$facts['procedures']['value'][0]['display'], $facts['procedures']['value'][0]['performed_at']]);
+    }
+
+    public function test_a_missing_entry_states_nothing_against_a_signed_fact(): void
+    {
+        $record = $this->draft([
+            'concern' => ['value' => 'Fever'],
+            'body_weight' => ['value' => 65, 'unit' => 'kg'],
+            'procedures' => ['value' => [['coding_system' => 'ICD-9-CM', 'code' => '89.7', 'display' => 'General examination']]],
+            'referral' => ['value' => ['category' => 'specialist', 'service' => ['display' => 'ENT'], 'planned_from' => '2026-03-07', 'reason' => 'Review']],
+            // What the editor saves for an untouched fact.
+            'heart_rate' => ['applicability' => 'applicable', 'value' => null, 'unit' => '/min', 'note' => null],
+        ]);
+        $this->sign($record)->assertSessionHasNoErrors();
+        $before = collect($this->export($record, 1)['record']['facts'])->keyBy('fact');
+        $this->assertNull($before['heart_rate']['stated_in_version']);
+        $nothing = [
+            'concern' => ['value' => ''],
+            'procedures' => ['applicability' => 'applicable', 'value' => []],
+            'referral' => ['applicability' => 'applicable', 'value' => null, 'note' => null],
+        ];
+
+        $this->amend($record, ['facts' => $nothing])->assertSessionHasErrors('payload');
+        $this->assertDatabaseCount('cd_clinical_addenda', 0);
+        $this->amend($record, ['facts' => $nothing + ['body_weight' => ['value' => 56, 'unit' => 'kg']]])->assertSessionHasNoErrors();
+
+        $after = collect($this->current()['record']['facts'])->keyBy('fact');
+        foreach (array_keys($nothing) as $fact) {
+            $this->assertSame($before[$fact], $after[$fact], $fact);
+        }
+        $this->assertSame([56, 2], [$after['body_weight']['value'], $after['body_weight']['stated_in_version']]);
+    }
+
     public function test_the_wrong_scope_and_a_denied_purpose_disclose_nothing(): void
     {
         $record = $this->draft([]);

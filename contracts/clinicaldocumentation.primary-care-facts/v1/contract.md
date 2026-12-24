@@ -23,6 +23,8 @@ consumer must hold, not guess, on a `record_type`, fact or option it does not kn
 
 A visit has one record: the clinical document template `outpatient-primary-care-record`. Version 1 is the signed document.
 Every signed addendum is the next version; it restates at least one fact, and only those it changes, and the others stand.
+A `missing` entry states nothing: a signed value stands, and only `inapplicable` withdraws it (an empty procedure list or
+referral decision included). An addendum whose entries all state nothing is refused.
 A version never changes. The signature of a version is the clinician's authorization of what it states, including the
 referral decision. Work is accountable to the signer, under the authority snapshot frozen at signature.
 
@@ -78,7 +80,7 @@ Only `status: ready` may be reported from. `refused` and `held` answers carry no
 
 `applicability` is `applicable` or `inapplicable` (`concern` and `history` are always applicable). `evidence` is `provided`,
 `missing`, or null when inapplicable. `effective_at` is when a provided fact was observed: its own stated time, else the
-record's `clinical_time`; a later correction does not move it. `stated_in_version` is the version that last stated the fact,
+record's `clinical_time`; a later correction does not move it, and only a time the correction states replaces it. `stated_in_version` is the version that last stated the fact,
 whose entry in `versions[]` attributes it; null when nobody stated it.
 
 | `fact` | `value` | `unit` (UCUM) |
@@ -99,7 +101,7 @@ whose entry in `versions[]` attributes it; null when nobody stated it.
 A **procedure line** is `{line_id, coding_system, code, display, performed_at, result, note}`. `line_id` is the line's stable
 reference; its revision is the record version that states it (`stated_in_version` of the fact). A restated list is the whole
 list: a `line_id` no longer in it was withdrawn. `result` is null or `{value, unit}`; a numeric value always has a unit.
-`performed_at` defaults to `clinical_time`. An `inapplicable` `procedures` fact states that none was performed.
+`performed_at` defaults to `clinical_time`; a line restated under the same `line_id` without one keeps the time it had. An `inapplicable` `procedures` fact states that none was performed.
 
 A **referral decision** is `{category, service: {code?, display}, destination?: {facility_reference?, facility_name?,
 constraints?}, planned_from, planned_until?, reason, non_specialist_justification?: {category, reason}}`, with `category`

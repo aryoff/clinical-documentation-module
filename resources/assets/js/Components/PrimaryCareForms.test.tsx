@@ -75,4 +75,29 @@ describe("primary-care record forms", () => {
             },
         }), expect.anything());
     });
+
+    it("never sends an emptied signed value, which only marking it inapplicable withdraws", () => {
+        const signed: PrimaryCareEditorProps = {
+            facts: [
+                { ...blank, fact: "concern", type: "text", required: true, value: "Fever" },
+                { ...blank, fact: "body_temperature", type: "quantity", required: false, unit: "Cel", value: 38.4, observed_at: "2026-03-05T09:45:00+00:00" },
+            ],
+        };
+        render(<PrimaryCareCorrection documentId={"doc-1"} editor={signed} />);
+        const submit = screen.getByRole("button", { name: "primary_care.sign_addendum" }) as HTMLButtonElement;
+
+        fireEvent.change(fact("concern").getByRole("textbox", { name: "primary_care.fact.concern" }), { target: { value: "" } });
+        fireEvent.change(fact("body_temperature").getByRole("spinbutton"), { target: { value: "" } });
+        expect(fact("concern").getByText("primary_care.value_stands_required")).toBeTruthy();
+        expect(fact("body_temperature").getByText("primary_care.value_stands")).toBeTruthy();
+        expect(submit.disabled).toBe(true);
+
+        fireEvent.change(fact("body_temperature").getByRole("combobox"), { target: { value: "inapplicable" } });
+        fireEvent.change(screen.getByLabelText("shared.reason"), { target: { value: "Not measured" } });
+        fireEvent.click(submit);
+
+        expect(router.post).toHaveBeenCalledWith("clinicaldocumentation.amend", expect.objectContaining({
+            payload: { facts: { body_temperature: { applicability: "inapplicable", value: null, unit: "Cel", note: null } } },
+        }), expect.anything());
+    });
 });

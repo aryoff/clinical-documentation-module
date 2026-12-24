@@ -371,6 +371,8 @@
     "primary_care.inapplicable": "Not applicable",
     "primary_care.not_stated": "Not stated",
     "primary_care.value_missing": "Applicable, value missing",
+    "primary_care.value_stands": "Left empty, the signed value stands. Mark it not applicable to withdraw it.",
+    "primary_care.value_stands_required": "Left empty, the signed value stands.",
     "primary_care.note": "Note",
     "primary_care.procedure.coding_system": "Coding system",
     "primary_care.procedure.code": "Procedure code",

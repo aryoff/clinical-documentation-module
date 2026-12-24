@@ -54,8 +54,10 @@ final class PrimaryCareProfile
     }
 
     /**
-     * Every fact as it stands after these signed addenda: each one restates only the facts it changes. A fact nobody stated
-     * is applicable with no value. `stated_in` is the position of the stating record: 0 the document, n the nth addendum.
+     * Every fact as it stands after these signed addenda: each one restates only the facts it changes, and an entry that
+     * states nothing leaves the standing fact as it was. A restated value keeps the time it was observed or performed
+     * unless the entry states another. A fact nobody stated is applicable with no value. `stated_in` is the position of
+     * the stating record: 0 the document, n the nth addendum.
      *
      * @param  iterable<ClinicalAddendum>  $addenda  in version order
      * @return array<string, array{applicability: string, value: mixed, observed_at: ?string, note: ?string, stated_in: ?int}>
@@ -69,24 +71,74 @@ final class PrimaryCareProfile
 
         $facts = [];
         foreach (array_keys(self::FACTS) as $key) {
-            $entry = [];
-            $statedIn = null;
+            $fact = ['applicability' => 'applicable', 'value' => null, 'observed_at' => null, 'note' => null, 'stated_in' => null];
             foreach ($payloads as $position => $payload) {
-                if (isset($payload[$key])) {
-                    $entry = (array) $payload[$key];
-                    $statedIn = $position;
+                $entry = (array) ($payload[$key] ?? []);
+                if (! isset($payload[$key]) || ! self::states($entry, $fact)) {
+                    continue;
                 }
+                $value = self::valueOf($entry);
+                if ($key === 'procedures' && $value !== null) {
+                    $value = self::keepingPerformedTimes($value, $fact['value']);
+                }
+                $fact = [
+                    'applicability' => $entry['applicability'] ?? ($value === null ? $fact['applicability'] : 'applicable'),
+                    'value' => $value,
+                    'observed_at' => $value === null ? null : ($entry['observed_at'] ?? $fact['observed_at']),
+                    'note' => $entry['note'] ?? null,
+                    'stated_in' => $position,
+                ];
             }
-            $value = $entry['value'] ?? null;
-            $facts[$key] = [
-                'applicability' => $entry['applicability'] ?? 'applicable',
-                'value' => $value === [] || (is_string($value) && trim($value) === '') ? null : $value,
-                'observed_at' => $entry['observed_at'] ?? null,
-                'note' => $entry['note'] ?? null,
-                'stated_in' => $statedIn,
-            ];
+            $facts[$key] = $fact;
         }
 
         return $facts;
+    }
+
+    /**
+     * Whether an entry says anything about a fact as it stands. A value and `inapplicable` always do. `missing` states
+     * nothing against a signed value; on a fact without one it can still change its applicability or note.
+     *
+     * @param  array<string, mixed>  $entry
+     * @param  array{applicability: string, value: mixed, note: ?string}  $standing
+     */
+    public static function states(array $entry, array $standing): bool
+    {
+        if (self::valueOf($entry) !== null || ($entry['applicability'] ?? null) === 'inapplicable') {
+            return true;
+        }
+
+        return $standing['value'] === null && (
+            ($entry['applicability'] ?? $standing['applicability']) !== $standing['applicability']
+            || (array_key_exists('note', $entry) && $entry['note'] !== $standing['note'])
+        );
+    }
+
+    /** @param array<string, mixed> $entry */
+    private static function valueOf(array $entry): mixed
+    {
+        $value = $entry['value'] ?? null;
+
+        return $value === [] || (is_string($value) && trim($value) === '') ? null : $value;
+    }
+
+    /** A line restated under the same `line_id` without a time was performed when it was first stated to be. */
+    private static function keepingPerformedTimes(mixed $lines, mixed $standing): mixed
+    {
+        if (! is_array($lines) || ! is_array($standing)) {
+            return $lines;
+        }
+        $times = [];
+        foreach ($standing as $line) {
+            if (is_string($line['line_id'] ?? null) && isset($line['performed_at'])) {
+                $times[strtolower($line['line_id'])] = $line['performed_at'];
+            }
+        }
+
+        return array_map(function (mixed $line) use ($times): mixed {
+            $time = is_array($line) && is_string($line['line_id'] ?? null) ? ($times[strtolower($line['line_id'])] ?? null) : null;
+
+            return $time === null || isset($line['performed_at']) ? $line : ['performed_at' => $time] + $line;
+        }, $lines);
     }
 }

@@ -68,6 +68,7 @@ return [
     'primary_care_wrong_care_setting' => 'A primary-care record can only be signed for an outpatient visit.',
     'primary_care_clinical_time_future' => 'The clinical time of a primary-care record cannot be in the future.',
     'primary_care_facts_invalid' => 'The primary-care facts are not in the expected form. Check values, units, times and referral details.',
+    'primary_care_addendum_states_nothing' => 'The addendum states nothing new. A signed value stays unless you enter another or mark the fact not applicable.',
     'primary_care_fact_applicability' => 'A required fact cannot be marked inapplicable, and an inapplicable fact cannot carry a value.',
     'primary_care_version_conflict' => 'Another addendum was signed at the same time. Reload the record and sign again.',
     'primary_care_already_signed' => 'This visit already has a signed primary-care record. Record an addendum instead.',

@@ -60,16 +60,27 @@ const lineResult = (result: Line["result"]) => {
     return { value: measured ? Number(value) : String(value), unit };
 };
 
+const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+
+/** Whether a correction says anything about the signed fact, by the provider's rule: an empty value never replaces a signed one. */
+const states = (signed: FactState, state: FactState): boolean => state.applicability === "inapplicable" || !isEmpty(state.value)
+    || (isEmpty(signed.value) && (state.applicability !== signed.applicability || state.note !== signed.note));
+
 /** The stored form of one fact: an empty field is no value, never an empty string. */
-const factPayload = ({ type, unit }: PrimaryCareEditorFact, { applicability, value, observed_at, note }: FactState) => ({
-    applicability,
-    value: applicability === "inapplicable" || value === null || value === undefined || value === ""
+const factPayload = ({ type, unit }: PrimaryCareEditorFact, { applicability, value, observed_at, note }: FactState) => {
+    const stored = applicability === "inapplicable" || isEmpty(value)
         ? null
-        : (type === "procedures" ? (value as Line[]).map((line) => ({ ...line, result: lineResult(line.result) })) : value) as FormDataConvertible,
-    ...(type === "quantity" ? { unit } : {}),
-    ...(observed_at ? { observed_at } : {}),
-    note,
-});
+        : (type === "procedures" ? (value as Line[]).map((line) => ({ ...line, result: lineResult(line.result) })) : value) as FormDataConvertible;
+
+    return {
+        applicability,
+        value: stored,
+        ...(type === "quantity" ? { unit } : {}),
+        // Only a value was observed at a time.
+        ...(observed_at && stored !== null ? { observed_at } : {}),
+        note,
+    };
+};
 
 const Field = ({ id, label, value, onChange, type = "text" }: { id: string; label: string; value: string; onChange: (value: string) => void; type?: string }) =>
     <div className={"space-y-1"}>
@@ -133,9 +144,11 @@ const ReferralFields = ({ referral, onChange }: { referral: Referral | null; onC
 };
 
 /** The typed facts of a primary-care visit. An applicable fact with no value is shown as missing. */
-const PrimaryCareFields = ({ facts, values, onChange }: {
+const PrimaryCareFields = ({ facts, values, signed, onChange }: {
     facts: PrimaryCareEditorFact[];
     values: Record<string, FactState>;
+    /** The signed facts, when correcting them. */
+    signed?: Record<string, FactState>;
     onChange: (fact: string, state: FactState) => void;
 }) => {
     const { t } = useModuleT();
@@ -146,7 +159,9 @@ const PrimaryCareFields = ({ facts, values, onChange }: {
             const set = (value: unknown) => onChange(fact, { ...state, value });
             const name = t(`primary_care.fact.${fact}`);
             const id = joinParts("_", "fact", fact);
-            const empty = state.value === null || state.value === undefined || state.value === "" || (Array.isArray(state.value) && state.value.length === 0);
+            const emptyHint = signed === undefined || isEmpty(signed[fact].value)
+                ? "primary_care.value_missing"
+                : (required ? "primary_care.value_stands_required" : "primary_care.value_stands");
 
             return <fieldset key={fact} className={"space-y-2 rounded-md border p-4"} data-testid={joinParts("-", "primary-care-fact", fact)}>
                 <legend className={"px-1 font-medium"}>{name}</legend>
@@ -173,7 +188,7 @@ const PrimaryCareFields = ({ facts, values, onChange }: {
                     </div>}
                     {type === "procedures" && <Procedures lines={(state.value as Line[] | null) ?? []} onChange={(lines) => set(lines.length === 0 ? null : lines)} />}
                     {type === "referral" && <ReferralFields referral={state.value as Referral | null} onChange={set} />}
-                    {empty && <p className={"text-sm text-destructive"}>{t("primary_care.value_missing")}</p>}
+                    {isEmpty(state.value) && <p className={"text-sm text-destructive"}>{t(emptyHint)}</p>}
                 </>}
                 <Input aria-label={joinParts(" ", name, t("primary_care.note"))} id={joinParts("_", "note", fact)} placeholder={t("primary_care.note")} value={state.note ?? ""} onChange={(event) => onChange(fact, { ...state, note: blankToNull(event.target.value) })} />
             </fieldset>;
@@ -243,12 +258,14 @@ export const PrimaryCareCorrection = ({ documentId, editor }: { documentId: stri
     const [reason, setReason] = useState("");
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const signed = factValues(editor.facts);
+    const restated = editor.facts.filter(({ fact }) => changed.includes(fact) && states(signed[fact], values[fact]));
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
         router.post(route("clinicaldocumentation.amend", documentId), {
             reason,
-            payload: { facts: Object.fromEntries(editor.facts.filter(({ fact }) => changed.includes(fact)).map((fact) => [fact.fact, factPayload(fact, values[fact.fact])])) },
+            payload: { facts: Object.fromEntries(restated.map((fact) => [fact.fact, factPayload(fact, values[fact.fact])])) },
             encountered_at: new Date().toISOString(),
         }, {
             preserveScroll: true,
@@ -269,6 +286,7 @@ export const PrimaryCareCorrection = ({ documentId, editor }: { documentId: stri
                 <PrimaryCareFields
                     facts={editor.facts}
                     values={values}
+                    signed={signed}
                     onChange={(fact, state) => {
                         setValues((current) => ({ ...current, [fact]: state }));
                         setChanged((current) => current.includes(fact) ? current : [...current, fact]);
@@ -280,7 +298,7 @@ export const PrimaryCareCorrection = ({ documentId, editor }: { documentId: stri
                 </div>
                 <p className={"text-sm"}>{t("primary_care.attestation")}</p>
                 <Errors errors={errors} />
-                <Button id={"sign_primary_care_correction"} className={"w-full"} disabled={processing || changed.length === 0}>{t("primary_care.sign_addendum")}</Button>
+                <Button id={"sign_primary_care_correction"} className={"w-full"} disabled={processing || restated.length === 0}>{t("primary_care.sign_addendum")}</Button>
             </form>
         </CardContent>
     </Card>;

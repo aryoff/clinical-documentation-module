@@ -127,7 +127,7 @@ clinical-documentation-module#18. This module decides who may launch an external
 ## Primary-care record
 
 - **Capability** `clinicaldocumentation.primary-care-facts` (`PrimaryCareFactsContract`), spec in `contracts/clinicaldocumentation.primary-care-facts/v1/contract.md`. Outpatient only; the fact vocabulary, types and units are `PrimaryCareProfile::FACTS`.
-- The record is a Clinical Document (`outpatient-primary-care-record`) whose `payload.facts` state the visit's observations, treatment, procedures and referral decision. Signing it, or an addendum, records a version in `cd_primary_care_versions` (insert-only, attribution only, never refiled, like `cd_signed_summary_versions`). An addendum restates only the facts it changes, and at least one. One record per visit.
+- The record is a Clinical Document (`outpatient-primary-care-record`) whose `payload.facts` state the visit's observations, treatment, procedures and referral decision. Signing it, or an addendum, records a version in `cd_primary_care_versions` (insert-only, attribution only, never refiled, like `cd_signed_summary_versions`). An addendum restates only the facts it changes, and at least one; `PrimaryCareProfile::states` decides what an entry states (`missing` never replaces a signed value), and the correction form mirrors it. One record per visit.
 - A missing fact never blocks a signature; a malformed one does. Which facts an operation requires is the consumer's rule.
 - Diagnoses are not restated here: the capability returns assertion references for `diagnosis-replay`.
 - Procedure `line_id` is the line's stable reference; the server assigns a missing one, so editors must send it back.

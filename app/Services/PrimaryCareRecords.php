@@ -60,12 +60,8 @@ final class PrimaryCareRecords
         if ($this->episodeOf($document) === null) {
             return null;
         }
-        // Applied in version order, as the export applies them.
-        $order = PrimaryCareVersion::query()->where('document_id', $document->id)->orderBy('version')->pluck('addendum_id')->filter()->flip();
-        $addenda = ClinicalAddendum::query()->whereKey($order->keys())->get()->sortBy(fn (ClinicalAddendum $addendum): int => $order[$addendum->id])->values();
-
         $facts = [];
-        foreach (PrimaryCareProfile::facts($document, $addenda) as $key => $fact) {
+        foreach ($this->standingFacts($document) as $key => $fact) {
             unset($fact['stated_in']);
             $facts[] = ['fact' => $key, 'required' => in_array($key, PrimaryCareProfile::REQUIRED, true)]
                 + PrimaryCareProfile::FACTS[$key] + $fact;
@@ -95,8 +91,8 @@ final class PrimaryCareRecords
     }
 
     /**
-     * A record is corrected only by restating facts, so an addendum without any is refused. They are checked before the
-     * addendum is written, so a refusal leaves nothing behind.
+     * A record is corrected only by restating facts, so an addendum that states none is refused. They are checked before
+     * the addendum is written, so a refusal leaves nothing behind.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -109,6 +105,10 @@ final class PrimaryCareRecords
             throw $this->refusal('primary_care_facts_invalid');
         }
         $this->assertFacts($payload['facts']);
+        $standing = $this->standingFacts($document);
+        if (! collect($payload['facts'])->contains(fn (array $entry, string $key): bool => PrimaryCareProfile::states($entry, $standing[$key]))) {
+            throw $this->refusal('primary_care_addendum_states_nothing');
+        }
     }
 
     public function sealAddendum(ClinicalDocument $document, ClinicalAddendum $addendum): void
@@ -124,6 +124,19 @@ final class PrimaryCareRecords
         $this->record($document, [
             'version' => $latest->version + 1, 'addendum_id' => $addendum->id,
         ] + $latest->only(['registration_id', 'care_context', 'episode_reference_id', 'patient_id']), $addendum);
+    }
+
+    /**
+     * Every fact of the record as signed so far, its addenda applied in version order, as the export applies them.
+     *
+     * @return array<string, array{applicability: string, value: mixed, observed_at: ?string, note: ?string, stated_in: ?int}>
+     */
+    private function standingFacts(ClinicalDocument $document): array
+    {
+        $order = PrimaryCareVersion::query()->where('document_id', $document->id)->orderBy('version')->pluck('addendum_id')->filter()->flip();
+        $addenda = ClinicalAddendum::query()->whereKey($order->keys())->get()->sortBy(fn (ClinicalAddendum $addendum): int => $order[$addendum->id])->values();
+
+        return PrimaryCareProfile::facts($document, $addenda);
     }
 
     /** Null unless the document is the record template of the care setting it was authored in. */

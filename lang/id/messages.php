@@ -68,6 +68,7 @@ return [
     'primary_care_wrong_care_setting' => 'Catatan layanan primer hanya dapat ditandatangani untuk kunjungan rawat jalan.',
     'primary_care_clinical_time_future' => 'Waktu klinis catatan layanan primer tidak boleh di masa depan.',
     'primary_care_facts_invalid' => 'Data layanan primer tidak sesuai bentuk yang diharapkan. Periksa nilai, satuan, waktu, dan rincian rujukan.',
+    'primary_care_addendum_states_nothing' => 'Addendum tidak menyatakan hal baru. Nilai bertanda tangan tetap berlaku kecuali Anda mengisi nilai lain atau menandai data tidak berlaku.',
     'primary_care_fact_applicability' => 'Data wajib tidak dapat ditandai tidak berlaku, dan data yang tidak berlaku tidak boleh berisi nilai.',
     'primary_care_version_conflict' => 'Addendum lain ditandatangani pada saat yang sama. Muat ulang catatan lalu tandatangani lagi.',
     'primary_care_already_signed' => 'Kunjungan ini sudah memiliki catatan layanan primer bertanda tangan. Buat addendum.',
