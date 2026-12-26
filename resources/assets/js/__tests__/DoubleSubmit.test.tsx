@@ -124,6 +124,21 @@ describe("draft editing", () => {
     );
   };
 
+  it("disables every evidence decision on the document while one is in flight", () => {
+    renderEdit([evidence], [{ ...evidence, id: "e2", incorporated: false }]);
+    const review = named(en["edit.review_for_authoring"]);
+    const incorporate = byId("record-external-evidence-incorporation-e2");
+
+    fireEvent.click(review);
+
+    expect(incorporate.disabled).toBe(true);
+    fireEvent.click(incorporate);
+    expect(sent).toHaveLength(1);
+    act(() => sent[0].visit.onFinish({}));
+    expect(incorporate.disabled).toBe(false);
+    expect(review.disabled).toBe(false);
+  });
+
   it.each([
     [
       "sign",
@@ -286,4 +301,5 @@ it("resumes a destruction once", () => {
   expect(sent[0].url).toBe(
     "/clinicaldocumentation.retention.destruction.resume/x1",
   );
+  expect(sent[0].visit.preserveScroll).toBe(true);
 });
