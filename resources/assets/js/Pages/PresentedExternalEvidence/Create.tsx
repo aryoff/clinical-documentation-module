@@ -1,4 +1,4 @@
-import { Head, router } from "@inertiajs/react";
+import { Head, useForm } from "@inertiajs/react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { FileUp, ShieldCheck } from "lucide-react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayout";
@@ -30,10 +30,14 @@ const EvidenceForm = ({ registrationId }: { registrationId: string }) => {
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [submissionError, setSubmissionError] = useState<string | null>(null);
 
+    const upload = useForm({});
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         setSubmissionError(null);
-        router.post(route("clinicaldocumentation.presented-external-evidence.store"), new FormData(event.currentTarget as HTMLFormElement), {
+        const body = new FormData(event.currentTarget as HTMLFormElement);
+        upload.transform(() => body);
+        upload.post(route("clinicaldocumentation.presented-external-evidence.store"), {
             onError: (validationErrors) => setSubmissionError(Object.values(validationErrors).join(" ")),
         });
     };
@@ -55,7 +59,7 @@ const EvidenceForm = ({ registrationId }: { registrationId: string }) => {
             <p className={"text-xs text-muted-foreground"}>{t("create.this_stores_custody_facts")}</p>
         </div>
         {submissionError && <p id={"staging-error"} className={"text-sm text-destructive"}>{submissionError}</p>}
-        <Button id={"stage-external-evidence"} type={"submit"} className={"w-full"}><FileUp className={"mr-1 size-4"} />{t("create.stage_external_evidence")}</Button>
+        <Button id={"stage-external-evidence"} type={"submit"} className={"w-full"} disabled={upload.processing}><FileUp className={"mr-1 size-4"} />{t("create.stage_external_evidence")}</Button>
     </form>;
 };
 

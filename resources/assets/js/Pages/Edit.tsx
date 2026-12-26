@@ -1,4 +1,4 @@
-import { Head, router, useForm } from "@inertiajs/react";
+import { Head, useForm } from "@inertiajs/react";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { FileLock2, FilePenLine } from "lucide-react";
 import { type ActionBarHandle } from "@/Components/ActionBar";
@@ -10,7 +10,12 @@ import { Textarea } from "@/Components/ui/textarea";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayout";
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
+import PendingButton from "@/Components/PendingButton";
 import { joinParts } from "../Support/ids";
+
+const attributeTokens = {
+  methodPost: "post",
+} as const;
 
 type Document = { id: string; payload: Record<string, unknown>; encountered_at: string };
 type PresentedExternalEvidence = { id: string; claim: string; staged_by_name: string; staged_at: string; original_filename: string | null; file_url: string; can_open_file: boolean };
@@ -46,8 +51,6 @@ const EditActionBar = ({ document }: { document: Document }) => {
         put(route("clinicaldocumentation.update", document.id));
     };
 
-    const sign = () => router.post(route("clinicaldocumentation.submit", document.id));
-
     return <form className={"space-y-4 p-5"} onSubmit={submit}>
         <div>
             <p className={"text-xs font-semibold tracking-wider text-muted-foreground uppercase"}>{t("shared.private_draft")}</p>
@@ -64,8 +67,14 @@ const EditActionBar = ({ document }: { document: Document }) => {
             waiting to answer with a 403. */}
         {route().has("clinicaldocumentation.submit") && <>
             <p className={"text-xs text-muted-foreground"}>{t("edit.signing_locks_this_document")}</p>
-            <Button type={"button"} variant={"destructive"} className={"w-full"} disabled={processing} onClick={sign}>
-                <FileLock2 className={"mr-1 size-4"} />{t("edit.sign_and_lock")}</Button>
+            <PendingButton
+                method={attributeTokens.methodPost}
+                url={() => route("clinicaldocumentation.submit", document.id)}
+                variant={"destructive"}
+                className={"w-full"}
+                disabled={processing}
+            >
+                <FileLock2 className={"mr-1 size-4"} />{t("edit.sign_and_lock")}</PendingButton>
         </>}
     </form>;
 };
@@ -92,7 +101,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence }:
     <p className={"mb-6 text-sm text-muted-foreground"}>{t("edit.drafts_remain_private_to")}</p>
     {reviewedExternalEvidence.some((evidence) => !evidence.incorporated) && <div className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-reviewed"}>
         <p>{t("edit.evidence_review_recorded_decide")}</p>
-        {reviewedExternalEvidence.filter((evidence) => !evidence.incorporated).map((evidence) => route().has("clinicaldocumentation.presented-external-evidence.incorporate") && <Button key={evidence.id} id={joinParts("", "record-external-evidence-incorporation-", evidence.id)} className={"mt-3 mr-2"} size={"sm"} onClick={() => router.post(route("clinicaldocumentation.presented-external-evidence.incorporate", evidence.id), { document_id: document.id })}>{t("edit.record_incorporation_decision")}</Button>)}
+        {reviewedExternalEvidence.filter((evidence) => !evidence.incorporated).map((evidence) => route().has("clinicaldocumentation.presented-external-evidence.incorporate") && <PendingButton key={evidence.id} id={joinParts("", "record-external-evidence-incorporation-", evidence.id)} className={"mt-3 mr-2"} size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.incorporate", evidence.id)} data={() => ({ document_id: document.id })}>{t("edit.record_incorporation_decision")}</PendingButton>)}
     </div>}
     {reviewedExternalEvidence.some((evidence) => evidence.incorporated) && <p className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-incorporated"}>{t("edit.incorporation_decision_recorded_add")}</p>}
     <div className={"space-y-6"}>
@@ -114,7 +123,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence }:
                     <p className={"mt-1 text-sm text-muted-foreground"}>{t("shared.staged_by_line", { file: evidence.original_filename ?? t("shared.uploaded_file"), name: evidence.staged_by_name })}</p>
                     <div className={"mt-3 flex flex-wrap gap-2"}>
                         {evidence.can_open_file && route().has("clinicaldocumentation.presented-external-evidence.file") && <Button asChild size={"sm"} variant={"outline"}><a href={evidence.file_url}>{t("shared.open_staged_file")}</a></Button>}
-                        {route().has("clinicaldocumentation.presented-external-evidence.review") && <Button size={"sm"} onClick={() => router.post(route("clinicaldocumentation.presented-external-evidence.review", evidence.id), { document_id: document.id })}>{t("edit.review_for_authoring")}</Button>}
+                        {route().has("clinicaldocumentation.presented-external-evidence.review") && <PendingButton size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.review", evidence.id)} data={() => ({ document_id: document.id })}>{t("edit.review_for_authoring")}</PendingButton>}
                     </div>
                 </div>)}
             </CardContent>

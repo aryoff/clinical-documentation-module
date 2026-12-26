@@ -1,4 +1,4 @@
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, useForm } from "@inertiajs/react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Archive, FileLock2, History, ShieldCheck, Stethoscope } from "lucide-react";
 import { type ActionBarHandle } from "@/Components/ActionBar";
@@ -13,6 +13,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayo
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { type DiagnosisLineage, DiagnosisLineageView, selectClasses } from "../Components/DiagnosisLineage";
 import { useModuleT } from "@/hooks/useModuleT";
+import PendingButton from "@/Components/PendingButton";
+
+const attributeTokens = {
+  methodPost: "post",
+} as const;
 
 const openAddendumPanel = "clinicaldocumentation:open-addendum-panel";
 
@@ -65,16 +70,19 @@ const DiagnosisPanel = ({
     const [note, setNote] = useState("");
     const [supersedes, setSupersedes] = useState("");
 
+    const assertion = useForm({});
+
     const assert = (event: FormEvent) => {
         event.preventDefault();
-        router.post(route("clinicaldocumentation.diagnoses.assert", document.document_id), {
+        assertion.transform(() => ({
             coding_system: "ICD-10",
             code,
             display,
             assertion_type: assertionType,
             note: note === "" ? null : note,
             supersedes_assertion_id: assertionType === "supersession" ? supersedes : null,
-        });
+        }));
+        assertion.post(route("clinicaldocumentation.diagnoses.assert", document.document_id));
     };
 
     return <Card className={"mt-4"} id={"diagnosis_panel"}>
@@ -114,7 +122,7 @@ const DiagnosisPanel = ({
                     <Textarea id={"diagnosis_note"} className={"min-h-20"} value={note} onChange={(event) => setNote(event.target.value)} />
                 </div>
                 <div className={"md:col-span-2"}>
-                    <Button id={"record_diagnosis"} className={"w-full"}>{t("show.record_diagnosis")}</Button>
+                    <Button id={"record_diagnosis"} className={"w-full"} disabled={assertion.processing}>{t("show.record_diagnosis")}</Button>
                 </div>
             </form>}
         </CardContent>
@@ -126,18 +134,22 @@ const AddendumActionBar = ({ document }: Pick<ShowProps, "document">) => {
     const [reason, setReason] = useState("");
     const [payload, setPayload] = useState("{}");
 
+    const amendment = useForm({});
+
     const amend = (event: FormEvent) => {
         event.preventDefault();
 
+        let parsed: unknown;
+
         try {
-            router.post(route("clinicaldocumentation.amend", document.document_id), {
-                reason,
-                payload: JSON.parse(payload),
-                encountered_at: new Date().toISOString(),
-            });
+            parsed = JSON.parse(payload);
         } catch {
             alert(t("show.addendum_payload_must_be"));
+            return;
         }
+
+        amendment.transform(() => ({ reason, payload: parsed, encountered_at: new Date().toISOString() }));
+        amendment.post(route("clinicaldocumentation.amend", document.document_id));
     };
 
     return <form className={"space-y-4 p-5"} onSubmit={amend}>
@@ -154,7 +166,7 @@ const AddendumActionBar = ({ document }: Pick<ShowProps, "document">) => {
             <Label htmlFor={"addendum-payload"}>{t("show.addendum_payload")}</Label>
             <Textarea id={"addendum-payload"} className={"min-h-48 font-mono text-xs"} value={payload} onChange={(event) => setPayload(event.target.value)} />
         </div>
-        <Button className={"w-full"}>{t("show.record_signed_addendum")}</Button>
+        <Button className={"w-full"} disabled={amendment.processing}>{t("show.record_signed_addendum")}</Button>
     </form>;
 };
 
@@ -204,8 +216,8 @@ const Show = ({ document, immutabilityNotice, canArchive, canAssertDiagnosis, di
             {route().has("clinicaldocumentation.audit") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.audit", { document_id: document.document_id })}>{t("show.access_audit")}</Link>
             </Button>}
-            {canArchive && <Button variant={"outline"} onClick={() => router.post(route("clinicaldocumentation.archive", document.document_id))}>
-                <Archive className={"mr-1 size-4"} />{t("show.request_archive")}</Button>}
+            {canArchive && <PendingButton method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.archive", document.document_id)} variant={"outline"}>
+                <Archive className={"mr-1 size-4"} />{t("show.request_archive")}</PendingButton>}
             {route().has("clinicaldocumentation.diagnoses.index") && <Button asChild variant={"outline"}>
                 <Link href={route("clinicaldocumentation.diagnoses.index", diagnoses.patient_id)}>{t("show.diagnosis_history")}</Link>
             </Button>}

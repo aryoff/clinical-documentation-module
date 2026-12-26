@@ -1,12 +1,16 @@
-import { Head, router } from "@inertiajs/react";
+import { Head } from "@inertiajs/react";
 import { type ReactNode } from "react";
 import { Badge } from "@/Components/ui/badge";
-import { Button } from "@/Components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/Components/ui/card";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayout";
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
+import PendingButton from "@/Components/PendingButton";
 import { joinParts } from "../../Support/ids";
+
+const attributeTokens = {
+  methodPost: "post",
+} as const;
 
 type Item = { id: string; custodian: string; ref_type: string; status: string; failure: string | null };
 type DestructionRecord = { id: string; patient_id: string; reason: string; destroyed_by_name: string | null; started_at: string; status: string; items: Item[] };
@@ -42,9 +46,9 @@ const Destructions = ({ destructions, destruction_enabled }: DestructionsProps) 
                   ))}
                 </ul>
                 {destruction_enabled && record.status !== "complete" && route().has("clinicaldocumentation.retention.destruction.resume") && (
-                  <Button id={joinParts("-", "resume", record.id)} variant={"outline"} onClick={() => router.post(route("clinicaldocumentation.retention.destruction.resume", record.id), {}, { preserveScroll: true })}>
+                  <PendingButton id={joinParts("-", "resume", record.id)} variant={"outline"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.retention.destruction.resume", record.id)}>
                     {t("destruction.resume")}
-                  </Button>
+                  </PendingButton>
                 )}
               </CardContent>
             </Card>

@@ -8,7 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout/AuthenticatedLayout";
 import Content from "@/Layouts/AuthenticatedLayout/Components/Content";
 import { useModuleT } from "@/hooks/useModuleT";
+import PendingButton from "@/Components/PendingButton";
 import { joinParts } from "../../Support/ids";
+
+const attributeTokens = {
+  methodPost: "post",
+} as const;
 
 type Schedule = { id: string; version: number; minimum_years: number; rationale: string; created_by_name: string | null; created_at: string };
 type Hold = { id: string; patient_id: string; scope: string; reason: string; placed_by_name: string | null; placed_at: string };
@@ -73,9 +78,16 @@ const LiftHoldButton = ({ hold }: { hold: Hold }) => {
   return (
     <div className={"flex items-center gap-2"}>
       <Input aria-label={t("retention.lift_reason")} value={reason} onChange={(e) => setReason(e.target.value)} />
-      <Button id={buttonId} variant={"outline"} onClick={() => router.post(route("clinicaldocumentation.retention.holds.lift", hold.id), { reason }, { preserveScroll: true })}>
+      <PendingButton
+        id={buttonId}
+        variant={"outline"}
+        method={attributeTokens.methodPost}
+        url={() => route("clinicaldocumentation.retention.holds.lift", hold.id)}
+        data={() => ({ reason })}
+        options={{ preserveScroll: true }}
+      >
         {t("retention.lift_hold")}
-      </Button>
+      </PendingButton>
     </div>
   );
 };
