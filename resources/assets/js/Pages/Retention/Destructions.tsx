@@ -46,7 +46,7 @@ const Destructions = ({ destructions, destruction_enabled }: DestructionsProps) 
                   ))}
                 </ul>
                 {destruction_enabled && record.status !== "complete" && route().has("clinicaldocumentation.retention.destruction.resume") && (
-                  <PendingButton id={joinParts("-", "resume", record.id)} variant={"outline"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.retention.destruction.resume", record.id)}>
+                  <PendingButton id={joinParts("-", "resume", record.id)} variant={"outline"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.retention.destruction.resume", record.id)} options={{ preserveScroll: true }}>
                     {t("destruction.resume")}
                   </PendingButton>
                 )}

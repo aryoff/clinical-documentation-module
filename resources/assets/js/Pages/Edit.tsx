@@ -96,12 +96,14 @@ const EditLayout = ({
 
 const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence }: EditProps) => {
   const { t } = useModuleT();
+  // Review and incorporation decide on the same evidence for this document: one at a time.
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
   return <>
     <Head title={t("edit.edit_clinical_draft")} />
     <p className={"mb-6 text-sm text-muted-foreground"}>{t("edit.drafts_remain_private_to")}</p>
     {reviewedExternalEvidence.some((evidence) => !evidence.incorporated) && <div className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-reviewed"}>
         <p>{t("edit.evidence_review_recorded_decide")}</p>
-        {reviewedExternalEvidence.filter((evidence) => !evidence.incorporated).map((evidence) => route().has("clinicaldocumentation.presented-external-evidence.incorporate") && <PendingButton key={evidence.id} id={joinParts("", "record-external-evidence-incorporation-", evidence.id)} className={"mt-3 mr-2"} size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.incorporate", evidence.id)} data={() => ({ document_id: document.id })}>{t("edit.record_incorporation_decision")}</PendingButton>)}
+        {reviewedExternalEvidence.filter((evidence) => !evidence.incorporated).map((evidence) => route().has("clinicaldocumentation.presented-external-evidence.incorporate") && <PendingButton key={evidence.id} id={joinParts("", "record-external-evidence-incorporation-", evidence.id)} className={"mt-3 mr-2"} size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.incorporate", evidence.id)} disabled={evidenceBusy} onPendingChange={setEvidenceBusy} data={() => ({ document_id: document.id })}>{t("edit.record_incorporation_decision")}</PendingButton>)}
     </div>}
     {reviewedExternalEvidence.some((evidence) => evidence.incorporated) && <p className={"mb-6 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"} data-testid={"external-evidence-incorporated"}>{t("edit.incorporation_decision_recorded_add")}</p>}
     <div className={"space-y-6"}>
@@ -123,7 +125,7 @@ const Edit = ({ document, presentedExternalEvidence, reviewedExternalEvidence }:
                     <p className={"mt-1 text-sm text-muted-foreground"}>{t("shared.staged_by_line", { file: evidence.original_filename ?? t("shared.uploaded_file"), name: evidence.staged_by_name })}</p>
                     <div className={"mt-3 flex flex-wrap gap-2"}>
                         {evidence.can_open_file && route().has("clinicaldocumentation.presented-external-evidence.file") && <Button asChild size={"sm"} variant={"outline"}><a href={evidence.file_url}>{t("shared.open_staged_file")}</a></Button>}
-                        {route().has("clinicaldocumentation.presented-external-evidence.review") && <PendingButton size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.review", evidence.id)} data={() => ({ document_id: document.id })}>{t("edit.review_for_authoring")}</PendingButton>}
+                        {route().has("clinicaldocumentation.presented-external-evidence.review") && <PendingButton size={"sm"} method={attributeTokens.methodPost} url={() => route("clinicaldocumentation.presented-external-evidence.review", evidence.id)} disabled={evidenceBusy} onPendingChange={setEvidenceBusy} data={() => ({ document_id: document.id })}>{t("edit.review_for_authoring")}</PendingButton>}
                     </div>
                 </div>)}
             </CardContent>
